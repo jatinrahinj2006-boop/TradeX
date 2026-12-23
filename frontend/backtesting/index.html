@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="TradeX backtesting dashboard for inspecting deterministic engine results, equity curves, trades, execution assumptions, and diagnostics."
+    />
+    <title>TradeX — Backtest Review</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to dashboard</a>
+
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand" aria-label="TradeX Backtest Review">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 28 28" role="presentation">
+              <path d="M3 20.5 9.5 13l4.5 4.5L24.5 6" />
+              <path d="M19 6h5.5v5.5" />
+            </svg>
+          </span>
+          <span class="brand-name">TradeX</span>
+          <span class="brand-separator" aria-hidden="true">/</span>
+          <span class="brand-section">Backtest Review</span>
+        </div>
+
+        <div class="topbar-actions">
+          <span id="data-source-badge" class="badge badge-sample">Sample run</span>
+          <label class="button button-secondary file-button">
+            <span>Load result JSON</span>
+            <input id="file-input" type="file" accept="application/json,.json" />
+          </label>
+          <button id="reset-sample" class="button button-ghost" type="button">
+            Reset sample
+          </button>
+        </div>
+      </header>
+
+      <main id="main" class="main-content">
+        <section class="panel run-header" aria-labelledby="run-title">
+          <div class="run-header-main">
+            <p class="eyebrow">Backtest run</p>
+            <h1 id="run-title">Loading backtest…</h1>
+            <p id="run-meta" class="run-meta"></p>
+          </div>
+          <div class="run-header-side">
+            <div id="run-status" class="status-slot" aria-live="polite"></div>
+            <p class="run-caption">Computed independently by the TradeX backtesting engine.</p>
+          </div>
+        </section>
+
+        <div id="sample-notice" class="banner banner-info" role="note" hidden>
+          <strong>Sample data.</strong>
+          This is a deterministic TradeX engine example, not live market data or a profitability
+          claim. Load a <code>BacktestResult</code> JSON file to inspect another run.
+        </div>
+
+        <div id="error-banner" class="banner banner-error" role="alert" hidden></div>
+
+        <section id="metric-grid" class="metric-grid" aria-label="Key performance metrics"></section>
+
+        <section class="dashboard-grid" aria-label="Performance and diagnostics">
+          <article class="panel chart-panel" aria-labelledby="equity-title">
+            <header class="panel-header">
+              <div>
+                <p class="eyebrow">Performance</p>
+                <h2 id="equity-title">Equity and drawdown</h2>
+              </div>
+              <div class="chart-legend" aria-hidden="true">
+                <span class="legend-item"><span class="legend-swatch legend-equity"></span>Equity</span>
+                <span class="legend-item"><span class="legend-swatch legend-initial"></span>Initial capital</span>
+                <span class="legend-item"><span class="legend-swatch legend-drawdown"></span>Drawdown</span>
+              </div>
+            </header>
+            <div id="equity-chart" class="chart-host">
+              <p class="empty-state">No equity observations in this result.</p>
+            </div>
+            <p class="chart-note">
+              Hover the equity chart for bar-close values. Bar-close observations only; signals
+              execute at the next bar open.
+            </p>
+            <details class="data-table-disclosure">
+              <summary>View equity data table</summary>
+              <div id="equity-table" class="table-wrap"></div>
+            </details>
+          </article>
+
+          <aside class="panel diagnostics-panel" aria-labelledby="diagnostics-title">
+            <header class="panel-header">
+              <div>
+                <p class="eyebrow">Diagnostics</p>
+                <h2 id="diagnostics-title">Warnings and open positions</h2>
+              </div>
+            </header>
+            <div class="diagnostics-section">
+              <h3 class="subsection-title">Simulation warnings</h3>
+              <div id="warnings-list"></div>
+            </div>
+            <div class="diagnostics-section">
+              <h3 class="subsection-title">Open positions at end</h3>
+              <div id="open-positions"></div>
+            </div>
+          </aside>
+        </section>
+
+        <section class="panel" aria-labelledby="assumptions-title">
+          <header class="panel-header">
+            <div>
+              <p class="eyebrow">Execution assumptions</p>
+              <h2 id="assumptions-title">What this simulation assumed</h2>
+            </div>
+          </header>
+          <div id="assumptions-grid" class="assumption-grid"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="trades-title">
+          <header class="panel-header">
+            <div>
+              <p class="eyebrow">Closed trades</p>
+              <h2 id="trades-title">Round-trip trade history</h2>
+            </div>
+            <span id="trades-count" class="panel-count"></span>
+          </header>
+          <div id="trades-table" class="table-wrap"></div>
+        </section>
+
+        <section class="two-column" aria-label="Order and execution histories">
+          <article class="panel" aria-labelledby="orders-title">
+            <header class="panel-header">
+              <div>
+                <p class="eyebrow">Order management</p>
+                <h2 id="orders-title">Orders</h2>
+              </div>
+              <span id="orders-count" class="panel-count"></span>
+            </header>
+            <div id="orders-table" class="table-wrap"></div>
+          </article>
+
+          <article class="panel" aria-labelledby="executions-title">
+            <header class="panel-header">
+              <div>
+                <p class="eyebrow">Execution simulator</p>
+                <h2 id="executions-title">Executions</h2>
+              </div>
+              <span id="executions-count" class="panel-count"></span>
+            </header>
+            <div id="executions-table" class="table-wrap"></div>
+          </article>
+        </section>
+
+        <section class="two-column" aria-label="Provenance and integration readiness">
+          <article class="panel" aria-labelledby="provenance-title">
+            <header class="panel-header">
+              <div>
+                <p class="eyebrow">Data provenance</p>
+                <h2 id="provenance-title">Input snapshot</h2>
+              </div>
+            </header>
+            <div id="provenance-grid" class="assumption-grid"></div>
+          </article>
+
+          <article class="panel integration-panel" aria-labelledby="integration-title">
+            <header class="panel-header">
+              <div>
+                <p class="eyebrow">Integration readiness</p>
+                <h2 id="integration-title">Agent and Risk Gate slots</h2>
+              </div>
+            </header>
+            <div id="risk-gate-slot" class="integration-slot">
+              <h3 class="subsection-title">Risk Gate</h3>
+              <p class="empty-state">
+                Not connected. Future integrations can call
+                <code>TradeXBacktestDashboard.setRiskGate(payload)</code>.
+              </p>
+            </div>
+            <div id="agent-context-slot" class="integration-slot">
+              <h3 class="subsection-title">Agent context</h3>
+              <p class="empty-state">
+                Not connected. Future integrations can call
+                <code>TradeXBacktestDashboard.setAgentContext(payload)</code>.
+              </p>
+            </div>
+          </article>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <span>TradeX Backtesting Engine · deterministic contract view</span>
+        <span id="footer-run-id"></span>
+      </footer>
+    </div>
+
+    <script src="./sample-result.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
