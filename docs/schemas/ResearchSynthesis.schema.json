@@ -1,0 +1,273 @@
+{
+  "$defs": {
+    "RejectedCandidate": {
+      "additionalProperties": false,
+      "properties": {
+        "hypothesis_id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Hypothesis Id",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "hypothesis_id",
+        "reason"
+      ],
+      "title": "RejectedCandidate",
+      "type": "object"
+    },
+    "ResearchFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "claim": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Claim",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "confidence": {
+          "description": "Model-reported confidence, not a calibrated probability.",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        }
+      },
+      "required": [
+        "claim",
+        "evidence_refs",
+        "confidence"
+      ],
+      "title": "ResearchFinding",
+      "type": "object"
+    },
+    "ScoreExplanation": {
+      "additionalProperties": false,
+      "properties": {
+        "hypothesis_id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Hypothesis Id",
+          "type": "string"
+        },
+        "criterion": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Criterion",
+          "type": "string"
+        },
+        "score": {
+          "title": "Score",
+          "type": "number"
+        },
+        "rationale": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Rationale",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "hypothesis_id",
+        "criterion",
+        "score",
+        "rationale",
+        "evidence_refs"
+      ],
+      "title": "ScoreExplanation",
+      "type": "object"
+    },
+    "StrategyHypothesis": {
+      "additionalProperties": false,
+      "properties": {
+        "hypothesis_id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Hypothesis Id",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Title",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Description",
+          "type": "string"
+        },
+        "instrument_scope": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Instrument Scope",
+          "type": "array"
+        },
+        "timeframe": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Timeframe",
+          "type": "string"
+        },
+        "proposed_logic": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Proposed Logic",
+          "type": "string"
+        },
+        "assumptions": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Assumptions",
+          "type": "array"
+        },
+        "evidence_refs": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "confidence": {
+          "description": "Model-reported confidence, not a calibrated probability.",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        }
+      },
+      "required": [
+        "hypothesis_id",
+        "title",
+        "description",
+        "instrument_scope",
+        "timeframe",
+        "proposed_logic",
+        "assumptions",
+        "evidence_refs",
+        "confidence"
+      ],
+      "title": "StrategyHypothesis",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "synthesis_summary": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Synthesis Summary",
+      "type": "string"
+    },
+    "ranked_hypotheses": {
+      "items": {
+        "$ref": "#/$defs/StrategyHypothesis"
+      },
+      "title": "Ranked Hypotheses",
+      "type": "array"
+    },
+    "supporting_findings": {
+      "items": {
+        "$ref": "#/$defs/ResearchFinding"
+      },
+      "title": "Supporting Findings",
+      "type": "array"
+    },
+    "contradictory_findings": {
+      "items": {
+        "$ref": "#/$defs/ResearchFinding"
+      },
+      "title": "Contradictory Findings",
+      "type": "array"
+    },
+    "unresolved_conflicts": {
+      "items": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Unresolved Conflicts",
+      "type": "array"
+    },
+    "rejected_candidates": {
+      "items": {
+        "$ref": "#/$defs/RejectedCandidate"
+      },
+      "title": "Rejected Candidates",
+      "type": "array"
+    },
+    "scoring_breakdown": {
+      "items": {
+        "$ref": "#/$defs/ScoreExplanation"
+      },
+      "title": "Scoring Breakdown",
+      "type": "array"
+    },
+    "evidence_refs": {
+      "items": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Evidence Refs",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "synthesis_summary",
+    "ranked_hypotheses",
+    "supporting_findings",
+    "contradictory_findings",
+    "unresolved_conflicts",
+    "rejected_candidates",
+    "scoring_breakdown",
+    "evidence_refs",
+    "warnings"
+  ],
+  "title": "ResearchSynthesis",
+  "type": "object"
+}

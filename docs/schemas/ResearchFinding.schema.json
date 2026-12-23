@@ -1,0 +1,34 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "claim": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Claim",
+      "type": "string"
+    },
+    "evidence_refs": {
+      "items": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Evidence Refs",
+      "type": "array"
+    },
+    "confidence": {
+      "description": "Model-reported confidence, not a calibrated probability.",
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Confidence",
+      "type": "number"
+    }
+  },
+  "required": [
+    "claim",
+    "evidence_refs",
+    "confidence"
+  ],
+  "title": "ResearchFinding",
+  "type": "object"
+}

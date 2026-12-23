@@ -1,0 +1,333 @@
+{
+  "$defs": {
+    "AgentRole": {
+      "enum": [
+        "MARKET_ANALYST",
+        "TECHNICAL_ANALYST",
+        "NEWS_ANALYST",
+        "MACRO_ANALYST",
+        "STRATEGY_RESEARCHER",
+        "RISK_CRITIC"
+      ],
+      "title": "AgentRole",
+      "type": "string"
+    },
+    "InstrumentObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "observed_at": {
+          "format": "date-time",
+          "title": "Observed At",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "instrument": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Instrument",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "observed_at",
+        "instrument"
+      ],
+      "title": "InstrumentObservation",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "NewsEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "headline": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Headline",
+          "type": "string"
+        },
+        "published_at": {
+          "format": "date-time",
+          "title": "Published At",
+          "type": "string"
+        },
+        "source": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "headline",
+        "published_at",
+        "source"
+      ],
+      "title": "NewsEvent",
+      "type": "object"
+    },
+    "Observation": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "observed_at": {
+          "format": "date-time",
+          "title": "Observed At",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "observed_at"
+      ],
+      "title": "Observation",
+      "type": "object"
+    },
+    "Portfolio": {
+      "additionalProperties": false,
+      "properties": {
+        "positions": {
+          "patternProperties": {
+            "\\S": {
+              "type": "number"
+            }
+          },
+          "propertyNames": {
+            "minLength": 1
+          },
+          "title": "Positions",
+          "type": "object"
+        },
+        "cash": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cash"
+        }
+      },
+      "required": [
+        "positions"
+      ],
+      "title": "Portfolio",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "run_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "task_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Task Id",
+      "type": "string"
+    },
+    "agent_role": {
+      "$ref": "#/$defs/AgentRole"
+    },
+    "objective": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Objective",
+      "type": "string"
+    },
+    "context_snapshot_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Context Snapshot Id",
+      "type": "string"
+    },
+    "instrument_scope": {
+      "items": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Instrument Scope",
+      "type": "array"
+    },
+    "timeframe": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Timeframe",
+      "type": "string"
+    },
+    "time_cutoff": {
+      "format": "date-time",
+      "title": "Time Cutoff",
+      "type": "string"
+    },
+    "allowed_tools": {
+      "items": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Allowed Tools",
+      "type": "array"
+    },
+    "constraints": {
+      "patternProperties": {
+        "\\S": {
+          "$ref": "#/$defs/JsonValue"
+        }
+      },
+      "propertyNames": {
+        "minLength": 1
+      },
+      "title": "Constraints",
+      "type": "object"
+    },
+    "output_schema": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Output Schema",
+      "type": "string"
+    },
+    "market_data": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/InstrumentObservation"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Market Data"
+    },
+    "technical_indicators": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/InstrumentObservation"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Technical Indicators"
+    },
+    "news_and_events": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/NewsEvent"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "News And Events"
+    },
+    "macroeconomic_information": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/Observation"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Macroeconomic Information"
+    },
+    "portfolio_information": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Portfolio"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "run_id",
+    "task_id",
+    "agent_role",
+    "objective",
+    "context_snapshot_id",
+    "instrument_scope",
+    "timeframe",
+    "time_cutoff",
+    "allowed_tools",
+    "constraints",
+    "output_schema"
+  ],
+  "title": "AgentTask",
+  "type": "object"
+}

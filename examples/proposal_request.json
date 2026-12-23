@@ -1,0 +1,16 @@
+{
+  "hypothesis_id": "demo",
+  "entry_conditions": {
+    "feature": "RSI",
+    "operator": "LESS_THAN",
+    "value": 30
+  },
+  "exit_conditions": {
+    "feature": "RSI",
+    "operator": "GREATER_THAN",
+    "value": 50
+  },
+  "risk_controls": [
+    "Require review of exposure"
+  ]
+}

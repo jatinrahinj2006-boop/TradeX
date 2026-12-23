@@ -1,0 +1,174 @@
+{
+  "$defs": {
+    "AgentRole": {
+      "enum": [
+        "MARKET_ANALYST",
+        "TECHNICAL_ANALYST",
+        "NEWS_ANALYST",
+        "MACRO_ANALYST",
+        "STRATEGY_RESEARCHER",
+        "RISK_CRITIC"
+      ],
+      "title": "AgentRole",
+      "type": "string"
+    },
+    "AgentStatus": {
+      "enum": [
+        "PENDING",
+        "RUNNING",
+        "SUCCESS",
+        "PARTIAL",
+        "FAILED",
+        "TIMEOUT"
+      ],
+      "title": "AgentStatus",
+      "type": "string"
+    },
+    "ResearchFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "claim": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Claim",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "confidence": {
+          "description": "Model-reported confidence, not a calibrated probability.",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        }
+      },
+      "required": [
+        "claim",
+        "evidence_refs",
+        "confidence"
+      ],
+      "title": "ResearchFinding",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "run_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "task_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Task Id",
+      "type": "string"
+    },
+    "agent_role": {
+      "$ref": "#/$defs/AgentRole"
+    },
+    "status": {
+      "$ref": "#/$defs/AgentStatus"
+    },
+    "summary": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Summary",
+      "type": "string"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/ResearchFinding"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "evidence_refs": {
+      "items": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Evidence Refs",
+      "type": "array"
+    },
+    "assumptions": {
+      "items": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    },
+    "uncertainty": {
+      "items": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Uncertainty",
+      "type": "array"
+    },
+    "confidence": {
+      "description": "Model-reported confidence, not a calibrated probability.",
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "warnings": {
+      "items": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "elapsed_ms": {
+      "minimum": 0,
+      "title": "Elapsed Ms",
+      "type": "integer"
+    },
+    "model_version": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Model Version",
+      "type": "string"
+    },
+    "prompt_version": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Prompt Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "task_id",
+    "agent_role",
+    "status",
+    "summary",
+    "findings",
+    "evidence_refs",
+    "assumptions",
+    "uncertainty",
+    "confidence",
+    "warnings",
+    "elapsed_ms",
+    "model_version",
+    "prompt_version"
+  ],
+  "title": "AgentOutput",
+  "type": "object"
+}
