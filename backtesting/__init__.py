@@ -1,0 +1,66 @@
+"""TradeX standalone quantitative backtesting engine."""
+
+from .config import BacktestConfig, CommissionConfig, SlippageConfig, SpreadConfig
+from .engine import BacktestEngine, ENGINE_VERSION, run_backtest
+from .exceptions import (
+    AccountingError,
+    BacktestError,
+    ConfigurationError,
+    DataValidationError,
+    ExecutionError,
+    LookAheadError,
+    OrderValidationError,
+    StrategyError,
+    UnsupportedFeatureError,
+)
+from .models import (
+    BacktestStatus,
+    Bar,
+    EquityPoint,
+    ExecutionRecord,
+    GapPolicy,
+    OrderRecord,
+    OrderSide,
+    OrderStatus,
+    OrderType,
+    PositionSnapshot,
+    Signal,
+    SignalAction,
+    TradeRecord,
+    WarningRecord,
+)
+from .result import BacktestResult
+
+__all__ = [
+    "AccountingError",
+    "BacktestConfig",
+    "BacktestEngine",
+    "BacktestError",
+    "BacktestResult",
+    "BacktestStatus",
+    "Bar",
+    "CommissionConfig",
+    "ConfigurationError",
+    "DataValidationError",
+    "ENGINE_VERSION",
+    "EquityPoint",
+    "ExecutionError",
+    "ExecutionRecord",
+    "GapPolicy",
+    "LookAheadError",
+    "OrderRecord",
+    "OrderSide",
+    "OrderStatus",
+    "OrderType",
+    "OrderValidationError",
+    "PositionSnapshot",
+    "Signal",
+    "SignalAction",
+    "SlippageConfig",
+    "SpreadConfig",
+    "StrategyError",
+    "TradeRecord",
+    "UnsupportedFeatureError",
+    "WarningRecord",
+    "run_backtest",
+]
