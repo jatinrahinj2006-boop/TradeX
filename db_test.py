@@ -1,23 +1,15 @@
-import getpass
-import psycopg
+from app.db.connection import DatabaseUnavailable, check_database
 
-password = getpass.getpass("Enter PostgreSQL password: ")
 
-try:
-    with psycopg.connect(
-        host="localhost",
-        port=5432,
-        dbname="backend_db",
-        user="postgres",
-        password=password
-    ) as connection:
+def main() -> int:
+    try:
+        check_database()
+    except DatabaseUnavailable:
+        print("Database connection failed. Check your database settings.")
+        return 1
+    print("Database connection successful.")
+    return 0
 
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT current_database();")
-            result = cursor.fetchone()
 
-            print("Database connected successfully!")
-            print("Database name:", result[0])
-
-except psycopg.Error as error:
-    print("Connection failed:", error)
+if __name__ == "__main__":
+    raise SystemExit(main())
