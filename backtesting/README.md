@@ -63,7 +63,10 @@ Validation rules:
 
 - Data must not be empty.
 - Timestamps must be parseable, strictly increasing, and unique.
-- Naive timestamps are interpreted as UTC; all timestamps are normalized to UTC.
+- Naive timestamps are interpreted as UTC; all timestamps are normalized to UTC and explicitly quantized to microseconds (matching Python `datetime` precision) before uniqueness checks and provenance hashing.
+- Boolean timestamp values are rejected. Numeric timestamp columns (epoch integers/floats) are rejected unless an explicit `timestamp_unit` (`D`, `h`, `m`, `s`, `ms`, `us`, `ns`) is supplied; numeric timestamps are never silently treated as nanoseconds. `timestamp_unit` is rejected for non-numeric timestamp columns.
+- Boolean values in `open`, `high`, `low`, `close`, or `volume` are rejected even when represented as Python booleans in object columns.
+- Duplicate required column names are rejected.
 - Prices must be finite and positive.
 - Volume must be finite and non-negative.
 - `high` must be at least `open`, `close`, and `low`.
@@ -241,14 +244,20 @@ Pending orders still open after the final bar are marked `EXPIRED` and produce a
 - `total_return`
 - `total_fees`
 - `total_slippage`
-- `assumptions`
+- `total_pnl` — `final_equity - initial_capital`; includes open-position mark-to-market and fees
+- `realized_pnl_gross` — closed-trade P&L using execution prices (slippage/spread embedded)
+- `realized_pnl_net` — closed-trade P&L minus allocated commissions (slippage not deducted twice)
+- `total_costs` — `total_fees + total_slippage` (slippage/spread embedded in prices)
+- `assumptions` — read-only provenance view; nested mappings/lists are frozen and `to_dict()` returns a mutable deep copy
 - `warnings`
 - `status`
 - `metrics`
 - `data_snapshot`
 - `open_positions`
 
-`BacktestResult.to_dict()` returns a JSON-compatible nested dictionary suitable for backend APIs and the future dashboard.
+`BacktestResult.to_dict()` returns a JSON-compatible nested dictionary suitable for backend APIs and the future dashboard. `BacktestResult` instances are frozen, and `result.assumptions` is recursively protected with read-only mappings/tuples so callers cannot mutate engine provenance; serialization produces a fresh mutable dictionary.
+
+Provenance in `assumptions` includes `engine_version`, `validator_version`, `strategy_id`, optional `strategy_version`, `strategy_class`, `strategy_config`, `symbol`, timestamp precision/unit, tolerances, market calendar, bar frequency, and explicit P&L/cost definitions.
 
 `status` is one of:
 
@@ -285,12 +294,14 @@ Undefined metrics are returned as `None` with structured warnings rather than fa
 - no closed trades
 - profit factor with no losing trades
 - empty equity curve
+- non-finite initial capital, final equity, equity-curve values, trade P&L, fees, or slippage (direct public `compute_performance` inputs are validated rather than crashing or emitting misleading values)
 
 ## Determinism
 
 - No random execution or engine-side randomness.
 - Deterministic sequential IDs: `ORD-000001`, `EXEC-000001`, `TRD-000001`.
-- Deterministic default `run_id` derived from symbol, strategy ID, strategy config, backtest config, and canonical data hash.
+- Deterministic default `run_id` derived from symbol, engine version, validator version, strategy ID/version/class/config, backtest config, and canonical data hash.
+- Custom strategy provenance is captured explicitly before execution: `strategy.config` if present, else `strategy.get_config()`, else deterministic serializable public instance parameters (private attributes and callables excluded). Runtime state is not included.
 - Callers may provide an explicit `run_id`.
 - Identical inputs and configuration produce identical serialized results.
 - Data provenance in `data_snapshot` includes a canonical SHA-256 hash and gap metadata.
@@ -316,7 +327,7 @@ Recommended integration fields:
 python -m pytest tests/backtesting -q -p no:cacheprovider
 ```
 
-Tests cover validation, indicators, SMA signals, order lifecycle, next-bar execution, commissions, slippage, accounting, metrics, invalid orders, insufficient cash, deterministic serialization, partial sells, look-ahead traps, and the manually calculated example.
+Tests cover validation, indicators, SMA signals, order lifecycle, next-bar execution, commissions, slippage, accounting, metrics, invalid orders, insufficient cash, deterministic serialization, partial sells, look-ahead traps, the manually calculated example, and regression tests for the documented audit defects (`tests/backtesting/test_p1_remediation.py`, `tests/backtesting/test_p2_remediation.py`, and `tests/frontend/test_dashboard_behavior.py`).
 
 ## Explicit limitations
 

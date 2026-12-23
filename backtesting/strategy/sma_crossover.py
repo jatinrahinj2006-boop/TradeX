@@ -53,6 +53,7 @@ class SmaCrossoverStrategy:
     """
 
     strategy_id = "sma_crossover"
+    strategy_version = "1.0"
 
     def __init__(self, config: SmaCrossoverConfig | None = None) -> None:
         self.config = config or SmaCrossoverConfig()

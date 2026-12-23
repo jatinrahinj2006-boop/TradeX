@@ -15,7 +15,7 @@ window.TRADEX_SAMPLE_RESULT = {
     "data_rows": 10,
     "data_sha256": "adda70dc88a45b11e6203acfb42508e2a228e7adcd27f39853cc83011588a0cb",
     "data_start": "2024-01-01T00:00:00+00:00",
-    "engine_version": "0.1.0",
+    "engine_version": "0.2.0",
     "execution_model": "next_bar_open_market",
     "gap_factor": 2.0,
     "gap_policy": "warn",
@@ -31,6 +31,7 @@ window.TRADEX_SAMPLE_RESULT = {
     "periods_per_year": 252.0,
     "quantity_tolerance": 1e-09,
     "realized_pnl_convention": "gross P&L uses execution prices (slippage/spread embedded); net P&L subtracts commissions only",
+    "realized_pnl_definition": "closed-trade P&L; gross uses execution prices, net subtracts allocated commissions",
     "risk_free_rate_annual": 0.0,
     "risk_free_rate_convention": "(1 + annual_rate) ** (1 / periods_per_year) - 1",
     "short_selling": false,
@@ -41,14 +42,21 @@ window.TRADEX_SAMPLE_RESULT = {
     "spread": {
       "half_spread_bps": 0.0
     },
+    "strategy_class": "backtesting.strategy.sma_crossover.SmaCrossoverStrategy",
     "strategy_config": {
       "fast_window": 2,
       "slow_window": 3,
       "trade_size": 10.0
     },
     "strategy_id": "sma_crossover",
+    "strategy_version": "1.0",
     "symbol": "SYNTHETIC",
-    "total_slippage_definition": "sum(quantity * abs(execution_price - reference_open_price)); includes configured slippage and half-spread"
+    "timestamp_precision": "microsecond_utc",
+    "timestamp_unit": null,
+    "total_costs_definition": "total_fees + total_slippage; slippage/spread is embedded in execution prices and is not deducted a second time",
+    "total_pnl_definition": "final_equity - initial_capital (includes unrealized positions and fees)",
+    "total_slippage_definition": "sum(quantity * abs(execution_price - reference_open_price)); includes configured slippage and half-spread",
+    "validator_version": "1.0"
   },
   "data_snapshot": {
     "bar_interval_seconds": 86400.0,
@@ -247,10 +255,14 @@ window.TRADEX_SAMPLE_RESULT = {
       "symbol": "SYNTHETIC"
     }
   ],
-  "run_id": "bt-442cdaeaa0158784",
+  "realized_pnl_gross": -11.000000000000014,
+  "realized_pnl_net": -13.000000000000014,
+  "run_id": "bt-758bfaa52018748b",
   "status": "completed",
   "strategy_id": "sma_crossover",
+  "total_costs": 3.000000000000014,
   "total_fees": 2.0,
+  "total_pnl": -13.0,
   "total_return": -0.0012999999999999678,
   "total_slippage": 1.0000000000000142,
   "trades": [

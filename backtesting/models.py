@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import math
 from dataclasses import dataclass, field, fields, is_dataclass
 from datetime import date, datetime
 from enum import Enum
+from types import MappingProxyType
 from typing import Any, Mapping
 
 
@@ -70,10 +72,27 @@ def serialize(value: Any) -> Any:
         return {str(key): serialize(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
         return [serialize(item) for item in value]
+    if isinstance(value, (set, frozenset)):
+        serialized = [serialize(item) for item in value]
+        return sorted(serialized, key=lambda item: json.dumps(item, sort_keys=True, default=str))
     if isinstance(value, float) and not math.isfinite(value):
         # Metrics expose undefined values as None. This guard keeps serialization
         # valid even if a downstream caller constructs an unusual record.
         return None
+    return value
+
+
+def freeze_value(value: Any) -> Any:
+    """Recursively protect provenance containers from external mutation."""
+
+    if isinstance(value, Mapping):
+        return MappingProxyType(
+            {str(key): freeze_value(item) for key, item in value.items()}
+        )
+    if isinstance(value, (list, tuple)):
+        return tuple(freeze_value(item) for item in value)
+    if isinstance(value, (set, frozenset)):
+        return frozenset(freeze_value(item) for item in value)
     return value
 
 

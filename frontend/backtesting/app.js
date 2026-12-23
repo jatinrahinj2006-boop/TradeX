@@ -143,7 +143,10 @@
   function humanLabel(key) {
     const labels = {
       engine_version: "Engine version",
+      validator_version: "Validator version",
       strategy_id: "Strategy",
+      strategy_version: "Strategy version",
+      strategy_class: "Strategy class",
       strategy_config: "Strategy config",
       symbol: "Symbol",
       execution_model: "Execution model",
@@ -159,13 +162,21 @@
       realized_pnl_convention: "Realized P&L convention",
       gap_policy: "Gap policy",
       gap_factor: "Gap factor",
+      market_calendar: "Market calendar",
+      timestamp_unit: "Timestamp unit",
+      timestamp_precision: "Timestamp precision",
       max_open_orders_per_symbol: "Max open orders / symbol",
       cash_tolerance: "Cash tolerance",
+      quantity_tolerance: "Quantity tolerance",
+      bar_frequency: "Bar frequency",
       periods_per_year: "Periods per year",
       risk_free_rate_annual: "Risk-free rate (annual)",
       annualization_convention: "Annualization",
       risk_free_rate_convention: "Risk-free convention",
       max_drawdown_sign: "Max drawdown sign",
+      total_pnl_definition: "Total P&L definition",
+      realized_pnl_definition: "Realized P&L definition",
+      total_costs_definition: "Total costs definition",
       bar_timestamp_convention: "Timestamp convention",
       data_sha256: "Data SHA-256",
       data_rows: "Data rows",
@@ -200,6 +211,240 @@
     return isNum(value) ? value : fallback;
   }
 
+  function failValidation(message) {
+    throw new Error(message);
+  }
+
+  function requireObject(value, path) {
+    if (!isObject(value)) failValidation(path + " must be an object.");
+  }
+
+  function requireString(value, path) {
+    if (typeof value !== "string" || !value.length) {
+      failValidation(path + " must be a non-empty string.");
+    }
+  }
+
+  function requireFiniteNumber(value, path) {
+    if (!isNum(value)) failValidation(path + " must be a finite number.");
+  }
+
+  function requireNonNegativeNumber(value, path) {
+    requireFiniteNumber(value, path);
+    if (value < 0) failValidation(path + " must be non-negative.");
+  }
+
+  function requireIndex(value, path) {
+    if (!Number.isInteger(value) || value < 0) {
+      failValidation(path + " must be a non-negative integer.");
+    }
+  }
+
+  function requireTimestamp(value, path) {
+    requireString(value, path);
+    if (Number.isNaN(new Date(value).getTime())) {
+      failValidation(path + " must be a valid ISO timestamp.");
+    }
+  }
+
+  function requireNullableFiniteNumber(value, path) {
+    if (value !== null && value !== undefined && !isNum(value)) {
+      failValidation(path + " must be a finite number or null.");
+    }
+  }
+
+  function validateMetrics(metrics) {
+    requireObject(metrics, "metrics");
+    [
+      "total_return",
+      "annualized_return",
+      "annualized_volatility",
+      "sharpe_ratio",
+      "max_drawdown",
+      "win_rate",
+      "profit_factor",
+      "total_fees",
+      "total_slippage",
+      "risk_free_rate_annual",
+    ].forEach(function (key) {
+      if (key in metrics) requireNullableFiniteNumber(metrics[key], "metrics." + key);
+    });
+    if (!("trade_count" in metrics)) failValidation("metrics.trade_count is required.");
+    requireIndex(metrics.trade_count, "metrics.trade_count");
+    requireFiniteNumber(metrics.periods_per_year, "metrics.periods_per_year");
+    if (metrics.periods_per_year <= 0) failValidation("metrics.periods_per_year must be positive.");
+    if ("return_observations" in metrics) {
+      requireIndex(metrics.return_observations, "metrics.return_observations");
+    }
+  }
+
+  function validateEquityCurve(points) {
+    let previousIndex = -1;
+    let previousTime = null;
+    points.forEach(function (point, index) {
+      const path = "equity_curve[" + index + "]";
+      requireObject(point, path);
+      requireIndex(point.bar_index, path + ".bar_index");
+      if (point.bar_index <= previousIndex) {
+        failValidation("equity_curve bar_index values must be strictly increasing.");
+      }
+      previousIndex = point.bar_index;
+      requireTimestamp(point.timestamp, path + ".timestamp");
+      const time = new Date(point.timestamp).getTime();
+      if (previousTime !== null && time <= previousTime) {
+        failValidation("equity_curve timestamps must be strictly increasing.");
+      }
+      previousTime = time;
+      requireFiniteNumber(point.cash, path + ".cash");
+      requireFiniteNumber(point.market_value, path + ".market_value");
+      requireFiniteNumber(point.equity, path + ".equity");
+      if ("peak_equity" in point) requireFiniteNumber(point.peak_equity, path + ".peak_equity");
+      requireNullableFiniteNumber(point.drawdown, path + ".drawdown");
+    });
+  }
+
+  function validateTrades(trades) {
+    trades.forEach(function (trade, index) {
+      const path = "trades[" + index + "]";
+      requireObject(trade, path);
+      requireString(trade.trade_id, path + ".trade_id");
+      requireString(trade.symbol, path + ".symbol");
+      requireString(trade.direction, path + ".direction");
+      requireTimestamp(trade.entry_timestamp, path + ".entry_timestamp");
+      requireTimestamp(trade.exit_timestamp, path + ".exit_timestamp");
+      requireNonNegativeNumber(trade.quantity, path + ".quantity");
+      if (trade.quantity <= 0) failValidation(path + ".quantity must be positive.");
+      requireFiniteNumber(trade.entry_price, path + ".entry_price");
+      requireFiniteNumber(trade.exit_price, path + ".exit_price");
+      requireFiniteNumber(trade.gross_pnl, path + ".gross_pnl");
+      requireFiniteNumber(trade.net_pnl, path + ".net_pnl");
+      requireNonNegativeNumber(trade.total_commissions, path + ".total_commissions");
+      requireNonNegativeNumber(trade.slippage_cost, path + ".slippage_cost");
+      if ("entry_commission" in trade) {
+        requireNonNegativeNumber(trade.entry_commission, path + ".entry_commission");
+      }
+      if ("exit_commission" in trade) {
+        requireNonNegativeNumber(trade.exit_commission, path + ".exit_commission");
+      }
+      if ("entry_bar_index" in trade) requireIndex(trade.entry_bar_index, path + ".entry_bar_index");
+      if ("exit_bar_index" in trade) requireIndex(trade.exit_bar_index, path + ".exit_bar_index");
+    });
+  }
+
+  function validateOrders(orders) {
+    orders.forEach(function (order, index) {
+      const path = "orders[" + index + "]";
+      requireObject(order, path);
+      requireString(order.order_id, path + ".order_id");
+      requireString(order.symbol, path + ".symbol");
+      if (order.side !== "buy" && order.side !== "sell") {
+        failValidation(path + ".side must be 'buy' or 'sell'.");
+      }
+      requireString(order.order_type, path + ".order_type");
+      requireNonNegativeNumber(order.quantity, path + ".quantity");
+      requireIndex(order.signal_bar_index, path + ".signal_bar_index");
+      requireIndex(order.eligible_bar_index, path + ".eligible_bar_index");
+      if (order.eligible_bar_index < order.signal_bar_index) {
+        failValidation(path + ".eligible_bar_index must not precede signal_bar_index.");
+      }
+      requireString(order.status, path + ".status");
+      requireTimestamp(order.created_at, path + ".created_at");
+      if ("submitted_at" in order && order.submitted_at !== null) {
+        requireTimestamp(order.submitted_at, path + ".submitted_at");
+      }
+      requireNullableFiniteNumber(order.average_fill_price, path + ".average_fill_price");
+      if ("filled_quantity" in order) {
+        requireNonNegativeNumber(order.filled_quantity, path + ".filled_quantity");
+      }
+      if ("rejection_reason" in order && order.rejection_reason !== null) {
+        requireString(order.rejection_reason, path + ".rejection_reason");
+      }
+      if ("signal_reason" in order && order.signal_reason !== null) {
+        requireString(order.signal_reason, path + ".signal_reason");
+      }
+    });
+  }
+
+  function validateExecutions(executions) {
+    executions.forEach(function (execution, index) {
+      const path = "executions[" + index + "]";
+      requireObject(execution, path);
+      requireString(execution.execution_id, path + ".execution_id");
+      requireString(execution.order_id, path + ".order_id");
+      requireString(execution.symbol, path + ".symbol");
+      if (execution.side !== "buy" && execution.side !== "sell") {
+        failValidation(path + ".side must be 'buy' or 'sell'.");
+      }
+      requireIndex(execution.bar_index, path + ".bar_index");
+      requireTimestamp(execution.timestamp, path + ".timestamp");
+      requireNonNegativeNumber(execution.quantity, path + ".quantity");
+      if (execution.quantity <= 0) failValidation(path + ".quantity must be positive.");
+      requireFiniteNumber(execution.reference_price, path + ".reference_price");
+      requireFiniteNumber(execution.execution_price, path + ".execution_price");
+      requireNonNegativeNumber(execution.slippage_per_share, path + ".slippage_per_share");
+      requireNonNegativeNumber(execution.notional, path + ".notional");
+      requireNonNegativeNumber(execution.commission, path + ".commission");
+      requireNonNegativeNumber(execution.slippage_cost, path + ".slippage_cost");
+    });
+  }
+
+  function validateWarnings(warnings) {
+    warnings.forEach(function (warning, index) {
+      const path = "warnings[" + index + "]";
+      requireObject(warning, path);
+      requireString(warning.code, path + ".code");
+      if (typeof warning.message !== "string") {
+        failValidation(path + ".message must be a string.");
+      }
+      if (warning.bar_index !== null && warning.bar_index !== undefined) {
+        requireIndex(warning.bar_index, path + ".bar_index");
+      }
+      if (warning.timestamp !== null && warning.timestamp !== undefined) {
+        requireTimestamp(warning.timestamp, path + ".timestamp");
+      }
+      if (warning.context !== undefined) requireObject(warning.context, path + ".context");
+    });
+  }
+
+  function validateOpenPositions(positions) {
+    if (positions === undefined) return;
+    if (!Array.isArray(positions)) failValidation("open_positions must be an array.");
+    positions.forEach(function (position, index) {
+      const path = "open_positions[" + index + "]";
+      requireObject(position, path);
+      requireString(position.symbol, path + ".symbol");
+      requireNonNegativeNumber(position.quantity, path + ".quantity");
+      if (position.quantity <= 0) failValidation(path + ".quantity must be positive.");
+      requireFiniteNumber(position.average_entry_price, path + ".average_entry_price");
+      requireFiniteNumber(position.market_price, path + ".market_price");
+      requireFiniteNumber(position.unrealized_net_pnl, path + ".unrealized_net_pnl");
+    });
+  }
+
+  function validateSnapshot(snapshot) {
+    requireObject(snapshot, "data_snapshot");
+    requireString(snapshot.symbol, "data_snapshot.symbol");
+    requireIndex(snapshot.row_count, "data_snapshot.row_count");
+    requireString(snapshot.sha256, "data_snapshot.sha256");
+    requireTimestamp(snapshot.start_timestamp, "data_snapshot.start_timestamp");
+    requireTimestamp(snapshot.end_timestamp, "data_snapshot.end_timestamp");
+    requireString(snapshot.validator_version, "data_snapshot.validator_version");
+    if (snapshot.bar_interval_seconds !== null && snapshot.bar_interval_seconds !== undefined) {
+      requireNonNegativeNumber(
+        snapshot.bar_interval_seconds,
+        "data_snapshot.bar_interval_seconds"
+      );
+    }
+    if (snapshot.gaps !== undefined && !Array.isArray(snapshot.gaps)) {
+      failValidation("data_snapshot.gaps must be an array.");
+    }
+    if (snapshot.columns !== undefined) {
+      if (!Array.isArray(snapshot.columns) || snapshot.columns.some(function (c) { return typeof c !== "string"; })) {
+        failValidation("data_snapshot.columns must be an array of strings.");
+      }
+    }
+  }
+
   function validatePayload(payload) {
     if (!isObject(payload)) {
       throw new Error("Result JSON must be an object matching BacktestResult.to_dict().");
@@ -225,6 +470,9 @@
     if (missing.length) {
       throw new Error("Result JSON is missing required field(s): " + missing.join(", ") + ".");
     }
+    requireString(payload.run_id, "run_id");
+    requireString(payload.strategy_id, "strategy_id");
+    requireString(payload.status, "status");
     if (!Array.isArray(payload.equity_curve)) {
       throw new Error("equity_curve must be an array.");
     }
@@ -232,12 +480,29 @@
     if (!Array.isArray(payload.orders)) throw new Error("orders must be an array.");
     if (!Array.isArray(payload.executions)) throw new Error("executions must be an array.");
     if (!Array.isArray(payload.warnings)) throw new Error("warnings must be an array.");
-    if (!isObject(payload.metrics)) throw new Error("metrics must be an object.");
     if (!isObject(payload.assumptions)) throw new Error("assumptions must be an object.");
-    if (!isObject(payload.data_snapshot)) throw new Error("data_snapshot must be an object.");
     if (!isNum(payload.initial_capital) || !isNum(payload.final_equity)) {
       throw new Error("initial_capital and final_equity must be finite numbers.");
     }
+    if (payload.initial_capital <= 0) {
+      throw new Error("initial_capital must be positive.");
+    }
+    ["total_fees", "total_slippage", "total_pnl", "realized_pnl_gross", "realized_pnl_net", "total_costs", "total_return"].forEach(
+      function (key) {
+        if (key in payload) requireNullableFiniteNumber(payload[key], key);
+      }
+    );
+    if ("total_fees" in payload) requireNonNegativeNumber(payload.total_fees, "total_fees");
+    if ("total_slippage" in payload) requireNonNegativeNumber(payload.total_slippage, "total_slippage");
+    if ("total_costs" in payload) requireNonNegativeNumber(payload.total_costs, "total_costs");
+    validateMetrics(payload.metrics);
+    validateEquityCurve(payload.equity_curve);
+    validateTrades(payload.trades);
+    validateOrders(payload.orders);
+    validateExecutions(payload.executions);
+    validateWarnings(payload.warnings);
+    validateOpenPositions(payload.open_positions);
+    validateSnapshot(payload.data_snapshot);
     return payload;
   }
 
@@ -302,15 +567,32 @@
     const metrics = payload.metrics;
     const initial = payload.initial_capital;
     const final = payload.final_equity;
-    const netPnl = final - initial;
-    const cost = requireFinite(payload.total_fees, 0) + requireFinite(payload.total_slippage, 0);
+    const hasTotalPnl = isNum(payload.total_pnl);
+    const totalPnl = hasTotalPnl ? payload.total_pnl : final - initial;
+    const totalPnlSub = hasTotalPnl
+      ? fmtSignedMoney(totalPnl) + " total P&L (incl. open positions)"
+      : fmtSignedMoney(totalPnl) + " equity change (incl. open positions)";
+    const realizedNet = isNum(payload.realized_pnl_net)
+      ? payload.realized_pnl_net
+      : payload.trades.reduce(function (sum, trade) {
+          return sum + requireFinite(trade.net_pnl, 0);
+        }, 0);
+    const realizedGross = isNum(payload.realized_pnl_gross)
+      ? payload.realized_pnl_gross
+      : payload.trades.reduce(function (sum, trade) {
+          return sum + requireFinite(trade.gross_pnl, 0);
+        }, 0);
+    const fees = requireFinite(payload.total_fees, 0);
+    const slippage = requireFinite(payload.total_slippage, 0);
+    const cost = isNum(payload.total_costs) ? payload.total_costs : fees + slippage;
 
     const cards = [
       metricCard(
         "Final equity",
         fmtMoney(final),
-        fmtSignedMoney(netPnl) + " net P&L",
-        directionClass(netPnl)
+        totalPnlSub,
+        directionClass(totalPnl),
+        "Total P&L = final equity - initial capital; includes unrealized open positions and fees"
       ),
       metricCard(
         "Total return",
@@ -356,10 +638,18 @@
         isNum(metrics.profit_factor) ? "" : "Not defined for this trade set"
       ),
       metricCard(
+        "Realized P&L (net)",
+        fmtSignedMoney(realizedNet),
+        "Closed trades · gross " + fmtSignedMoney(realizedGross),
+        directionClass(realizedNet),
+        "Closed-trade net P&L subtracts commissions only; slippage/spread is embedded in execution prices"
+      ),
+      metricCard(
         "Total costs",
-        fmtMoney(payload.total_fees + payload.total_slippage),
-        fmtMoney(payload.total_fees) + " fees · " + fmtMoney(payload.total_slippage) + " slippage",
-        "neutral"
+        fmtMoney(cost),
+        fmtMoney(fees) + " fees · " + fmtMoney(slippage) + " slippage",
+        "neutral",
+        "Total costs = fees + slippage/spread. Slippage/spread is embedded in execution prices and is not deducted a second time from realized net P&L."
       ),
       metricCard(
         "Closed trades",
@@ -368,10 +658,6 @@
         "neutral"
       ),
     ];
-    // Cost card guards against missing additive fields, using the same values.
-    cards[6].querySelector(".metric-value").textContent = fmtMoney(cost);
-    cards[6].querySelector(".metric-sub").textContent =
-      fmtMoney(payload.total_fees) + " fees · " + fmtMoney(payload.total_slippage) + " slippage";
 
     cards.forEach(function (card) {
       host.appendChild(card);
@@ -447,9 +733,27 @@
     svg.appendChild(defs);
 
     const n = points.length;
-    function xFor(index) {
+    // Position observations by real timestamp spacing, not evenly by array
+    // index, so gaps and irregular bar intervals are visually honest.
+    const times = points.map(function (point) {
+      const value = new Date(point.timestamp).getTime();
+      return Number.isFinite(value) ? value : null;
+    });
+    const hasTimeAxis =
+      n > 1 &&
+      times.every(function (value) {
+        return value !== null;
+      }) &&
+      times[n - 1] > times[0];
+    const timeOrigin = hasTimeAxis ? times[0] : 0;
+    const timeSpan = hasTimeAxis ? times[n - 1] - times[0] : 1;
+    const xPositions = points.map(function (_, index) {
       if (n === 1) return left + width / 2;
+      if (hasTimeAxis) return left + ((times[index] - timeOrigin) / timeSpan) * width;
       return left + (index / (n - 1)) * width;
+    });
+    function xFor(index) {
+      return xPositions[index];
     }
 
     const equities = points.map(function (p) {
@@ -725,8 +1029,16 @@
       if (!rect.width) return 0;
       const svgX = ((clientX - rect.left) / rect.width) * W;
       if (n === 1) return 0;
-      const ratio = Math.max(0, Math.min(1, (svgX - left) / width));
-      return Math.round(ratio * (n - 1));
+      let bestIndex = 0;
+      let bestDistance = Infinity;
+      xPositions.forEach(function (x, index) {
+        const distance = Math.abs(x - svgX);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          bestIndex = index;
+        }
+      });
+      return bestIndex;
     }
 
     overlay.addEventListener("pointermove", function (event) {
@@ -1238,6 +1550,14 @@
     const sample = window.TRADEX_SAMPLE_RESULT;
     if (!sample) {
       showError("Sample result is unavailable. Run python -m frontend.backtesting.export_sample.");
+      return;
+    }
+    try {
+      validatePayload(sample);
+    } catch (error) {
+      showError(
+        "Could not load sample: " + (error && error.message ? error.message : String(error))
+      );
       return;
     }
     state.riskGate = null;

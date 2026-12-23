@@ -19,7 +19,8 @@ Open `http://localhost:8000/frontend/backtesting/`.
 
 - Run identity, strategy, symbol, data range, and completion status
 - Headline metrics with `—` and explicit "not defined" notes for undefined metrics
-- Equity curve with initial-capital baseline and drawdown panel
+- Explicit P&L/cost semantics: total P&L (includes open positions), realized net P&L (closed trades, commissions only), and total costs (fees plus slippage/spread embedded in execution prices and not deducted twice)
+- Equity curve positioned by real timestamp spacing (not equal point index), with initial-capital baseline and drawdown panel
 - Hover and keyboard-accessible equity observations (`←`, `→`, `Home`, `End`)
 - Collapsible equity data table
 - Simulation warnings and open positions at the end of the run
@@ -30,7 +31,7 @@ Open `http://localhost:8000/frontend/backtesting/`.
 
 ## Load another result
 
-Use **Load result JSON** to select any JSON file exported from `BacktestResult.to_dict()`. The dashboard validates the required top-level contract fields before replacing the current view. Invalid files show an error banner without clearing the loaded result.
+Use **Load result JSON** to select any JSON file exported from `BacktestResult.to_dict()`. Before replacing the current view, the dashboard validates the top-level contract and nested payload structure: equity points and finite values, increasing timestamps/bar indices, metrics, trades, orders (including next-bar eligibility), executions, warnings, open positions, and data-snapshot provenance. Invalid files show an error banner without clearing the currently loaded result.
 
 Reset to the deterministic sample with **Reset sample**.
 

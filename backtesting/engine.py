@@ -10,7 +10,7 @@ import pandas as pd
 
 from .config import BacktestConfig, validate_annualization_frequency
 from .data.feed import MarketDataFeed
-from .data.validator import validate_market_data
+from .data.validator import VALIDATOR_VERSION, validate_market_data
 from .exceptions import StrategyError
 from .execution.simulator import ExecutionSimulator
 from .models import (
@@ -28,20 +28,60 @@ from .portfolio.accounting import PortfolioAccounting
 from .result import BacktestResult
 from .strategy.base import Strategy, StrategyContext
 
-ENGINE_VERSION = "0.1.0"
+ENGINE_VERSION = "0.2.0"
+
+
+def _safe_strategy_config(strategy: Strategy) -> Any:
+    """Capture deterministic, JSON-safe strategy configuration provenance."""
+
+    config_value = getattr(strategy, "config", None)
+    if config_value is not None:
+        return serialize(config_value)
+    get_config = getattr(strategy, "get_config", None)
+    if callable(get_config):
+        return serialize(get_config())
+    # Explicit fallback for simple custom strategies without a .config object:
+    # capture public non-callable instance parameters only. Runtime/private
+    # state is intentionally excluded so repeated runs remain deterministic.
+    captured: dict[str, Any] = {}
+    for name, value in vars(strategy).items():
+        if name.startswith("_") or callable(value):
+            continue
+        serialized = serialize(value)
+        try:
+            json.dumps(serialized, sort_keys=True, allow_nan=False)
+        except (TypeError, ValueError):
+            continue
+        captured[name] = serialized
+    return captured or None
+
+
+def _strategy_version(strategy: Strategy) -> Any:
+    version = getattr(strategy, "strategy_version", None)
+    if version is None:
+        return None
+    if isinstance(version, (str, int, float)) and not isinstance(version, bool):
+        return version
+    return serialize(version)
 
 
 def _deterministic_run_id(
     *,
     symbol: str,
     strategy_id: str,
+    strategy_version: Any,
+    strategy_class: str,
     strategy_config: Any,
     config: BacktestConfig,
     data_sha256: str,
 ) -> str:
     payload = {
+        "engine_version": ENGINE_VERSION,
+        "validator_version": VALIDATOR_VERSION,
         "symbol": symbol,
         "strategy_id": strategy_id,
+        "strategy_version": strategy_version,
+        "strategy_class": strategy_class,
         "strategy_config": serialize(strategy_config),
         "config": serialize(config),
         "data_sha256": data_sha256,
@@ -117,10 +157,14 @@ class BacktestEngine:
                 )
             )
 
-        strategy_config = getattr(strategy, "config", None)
+        strategy_config = _safe_strategy_config(strategy)
+        strategy_version = _strategy_version(strategy)
+        strategy_class = f"{type(strategy).__module__}.{type(strategy).__qualname__}"
         resolved_run_id = run_id or _deterministic_run_id(
             symbol=snapshot.symbol,
             strategy_id=strategy_id,
+            strategy_version=strategy_version,
+            strategy_class=strategy_class,
             strategy_config=strategy_config,
             config=config,
             data_sha256=snapshot.sha256,
@@ -306,7 +350,10 @@ class BacktestEngine:
 
         assumptions: dict[str, Any] = {
             "engine_version": ENGINE_VERSION,
+            "validator_version": VALIDATOR_VERSION,
             "strategy_id": strategy_id,
+            "strategy_version": strategy_version,
+            "strategy_class": strategy_class,
             "strategy_config": serialize(strategy_config),
             "symbol": snapshot.symbol,
             "execution_model": "next_bar_open_market",
@@ -329,6 +376,8 @@ class BacktestEngine:
             "gap_policy": config.gap_policy.value,
             "gap_factor": config.gap_factor,
             "market_calendar": config.market_calendar,
+            "timestamp_unit": config.timestamp_unit,
+            "timestamp_precision": "microsecond_utc",
             "max_open_orders_per_symbol": config.max_open_orders_per_symbol,
             "cash_tolerance": config.cash_tolerance,
             "quantity_tolerance": config.quantity_tolerance,
@@ -346,6 +395,14 @@ class BacktestEngine:
             ),
             "risk_free_rate_convention": "(1 + annual_rate) ** (1 / periods_per_year) - 1",
             "max_drawdown_sign": "negative_decimal",
+            "total_pnl_definition": "final_equity - initial_capital (includes unrealized positions and fees)",
+            "realized_pnl_definition": (
+                "closed-trade P&L; gross uses execution prices, net subtracts allocated commissions"
+            ),
+            "total_costs_definition": (
+                "total_fees + total_slippage; slippage/spread is embedded in execution prices "
+                "and is not deducted a second time"
+            ),
             "bar_timestamp_convention": "source_timestamp; eligibility enforced by bar_index",
             "data_sha256": snapshot.sha256,
             "data_rows": snapshot.row_count,
@@ -356,6 +413,8 @@ class BacktestEngine:
         status = (
             BacktestStatus.COMPLETED_WITH_WARNINGS if warnings else BacktestStatus.COMPLETED
         )
+        total_pnl = float(final_equity) - float(config.initial_capital)
+        total_costs = float(portfolio.total_commissions) + float(portfolio.total_slippage)
         return BacktestResult(
             run_id=resolved_run_id,
             strategy_id=strategy_id,
@@ -374,6 +433,10 @@ class BacktestEngine:
             metrics=metrics,
             data_snapshot=snapshot,
             open_positions=open_positions,
+            total_pnl=total_pnl,
+            realized_pnl_gross=float(portfolio.realized_pnl_gross),
+            realized_pnl_net=float(portfolio.realized_pnl_net),
+            total_costs=total_costs,
         )
 
 
