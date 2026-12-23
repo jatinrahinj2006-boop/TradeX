@@ -1,0 +1,60 @@
+[
+  {
+    "source_reference": "sample:portfolio:001:2025-01-09",
+    "data_mode": "SAMPLE",
+    "available_at": "2025-01-09T16:02:00Z",
+    "ingested_at": "2025-01-09T16:02:00Z",
+    "portfolio_reference": "SAMPLE_PORTFOLIO_001",
+    "base_currency": "USD",
+    "cash_balance": "87500.00",
+    "net_asset_value": "100000.00",
+    "as_of": "2025-01-09T16:01:00Z",
+    "positions": [
+      {
+        "instrument": "ASSET_A",
+        "quantity": "100",
+        "average_cost": "95.00",
+        "market_price": "100.00",
+        "market_value": "10000.00",
+        "currency": "USD"
+      },
+      {
+        "instrument": "ASSET_B",
+        "quantity": "50",
+        "average_cost": "48.00",
+        "market_price": "50.00",
+        "market_value": "2500.00",
+        "currency": "USD"
+      }
+    ]
+  },
+  {
+    "source_reference": "sample:portfolio:001:2025-01-10",
+    "data_mode": "SAMPLE",
+    "available_at": "2025-01-10T16:02:00Z",
+    "ingested_at": "2025-01-10T16:02:00Z",
+    "portfolio_reference": "SAMPLE_PORTFOLIO_001",
+    "base_currency": "USD",
+    "cash_balance": "87500.00",
+    "net_asset_value": "100400.00",
+    "as_of": "2025-01-10T16:01:00Z",
+    "positions": [
+      {
+        "instrument": "ASSET_A",
+        "quantity": "100",
+        "average_cost": "95.00",
+        "market_price": "103.00",
+        "market_value": "10300.00",
+        "currency": "USD"
+      },
+      {
+        "instrument": "ASSET_B",
+        "quantity": "50",
+        "average_cost": "48.00",
+        "market_price": "52.00",
+        "market_value": "2600.00",
+        "currency": "USD"
+      }
+    ]
+  }
+]

@@ -1,0 +1,28 @@
+[
+  {
+    "source_reference": "sample:news:B:2025-01-09",
+    "data_mode": "SAMPLE",
+    "available_at": "2025-01-09T10:16:00Z",
+    "ingested_at": "2025-01-09T10:16:00Z",
+    "headline": "Synthetic earnings update",
+    "event_type": "EARNINGS",
+    "instruments": [
+      "ASSET_B"
+    ],
+    "occurred_at": "2025-01-09T09:45:00Z",
+    "published_at": "2025-01-09T10:15:00Z"
+  },
+  {
+    "source_reference": "sample:news:A:2025-01-10",
+    "data_mode": "SAMPLE",
+    "available_at": "2025-01-10T10:16:00Z",
+    "ingested_at": "2025-01-10T10:16:00Z",
+    "headline": "Synthetic expansion announcement",
+    "event_type": "COMPANY_ANNOUNCEMENT",
+    "instruments": [
+      "ASSET_A"
+    ],
+    "occurred_at": "2025-01-10T09:45:00Z",
+    "published_at": "2025-01-10T10:15:00Z"
+  }
+]
