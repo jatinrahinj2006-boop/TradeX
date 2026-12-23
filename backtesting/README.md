@@ -96,6 +96,10 @@ from backtesting import (
     BacktestStatus,
     SmaCrossoverConfig,
     SmaCrossoverStrategy,
+    ScheduledSignalStrategy,
+    SignalPlan,
+    SignalSeries,
+    SignalPlanError,
     Strategy,
     StrategyContext,
 )
@@ -104,7 +108,7 @@ from backtesting import (
 Lower-level interfaces are available under:
 
 - `backtesting.data`: validation, provenance snapshots, feed, bounded views
-- `backtesting.strategy`: strategy protocol, indicators, reference strategy
+- `backtesting.strategy`: strategy protocol, indicators, reference strategy, immutable signal plans/series, and scheduled signal replay
 - `backtesting.orders`: order manager and order lifecycle
 - `backtesting.execution`: execution simulator, commissions, price adjustments
 - `backtesting.portfolio`: portfolio accounting and snapshots
@@ -196,6 +200,39 @@ Strategy contract:
 - BUY signals require an explicit positive quantity.
 - SELL signals with no quantity close the current long position.
 - Strategies see only a bounded `MarketDataView`; accessing a future bar raises `LookAheadError`.
+
+## Precomputed signal replay and validated-data reuse
+
+For hybrid research workflows, `backtesting` provides immutable scheduling
+contracts without changing the event loop or accounting model:
+
+- `SignalPlan` captures one bar-aligned intent (`bar_index`, timezone-aware
+  `timestamp`, `symbol`, `action`, `quantity`, `reason`, `strategy_id`, and
+  recursively frozen `parameter_provenance`).
+- `SignalSeries` contains an ordered tuple of plans plus symbol, strategy ID,
+  frozen parameter provenance, optional dataset SHA-256, and optional bar count.
+  Invalid plans, duplicate/out-of-order indices or timestamps, and mismatched
+  symbol/strategy metadata raise `SignalPlanError`.
+- `SignalSeries.validate_against(validated_data)` enforces exact dataset
+  alignment: symbol, hash, bar count, indices, and timestamps.
+- `ScheduledSignalStrategy` implements the `Strategy` protocol by replaying only
+  the plan scheduled for the current bar. It never reads market prices or
+  performs accounting. The engine calls its optional `validate_data(validated)`
+  hook before bar 0, so dataset mismatches fail before execution. By default it
+  suppresses duplicate/pyramiding BUY entries; `reject_pyramiding=False`
+  explicitly allows them. Signals still go through the normal OMS, execution,
+  portfolio, and results path.
+- `BacktestEngine.run_validated(validated, strategy, config)` allows a sweep to
+  validate data once and reuse it. Each call still creates a fresh feed,
+  portfolio, order manager, execution simulator, and strategy lifecycle state;
+  the validated frame is copied by the feed. `gap_policy=GapPolicy.RAISE` still
+  rejects validated data containing gaps.
+
+The separate `research` package builds causal vectorized SMA/EMA/RSI indicators,
+vectorized SMA signals, parameter sweeps, sensitivity analysis, and deterministic
+ranking on top of these contracts. See `research/README.md`. The event-driven
+engine remains the sole authoritative source for all executions, accounting,
+costs, equity curves, and metrics; research outputs are scheduling inputs only.
 
 ## Engine event sequence
 
@@ -324,10 +361,10 @@ Recommended integration fields:
 ## Testing
 
 ```bash
-python -m pytest tests/backtesting -q -p no:cacheprovider
+python -m pytest tests/backtesting tests/frontend -q -p no:cacheprovider
 ```
 
-Tests cover validation, indicators, SMA signals, order lifecycle, next-bar execution, commissions, slippage, accounting, metrics, invalid orders, insufficient cash, deterministic serialization, partial sells, look-ahead traps, the manually calculated example, and regression tests for the documented audit defects (`tests/backtesting/test_p1_remediation.py`, `tests/backtesting/test_p2_remediation.py`, and `tests/frontend/test_dashboard_behavior.py`).
+Tests cover validation, indicators, SMA signals, order lifecycle, next-bar execution, commissions, slippage, accounting, metrics, invalid orders, insufficient cash, deterministic serialization, partial sells, look-ahead traps, the manually calculated example, regression tests for the documented audit defects (`tests/backtesting/test_p1_remediation.py`, `tests/backtesting/test_p2_remediation.py`, `tests/backtesting/test_stage3_reconciliation.py`, and `tests/frontend/test_dashboard_behavior.py`), and hybrid research/scheduled-replay parity (`tests/backtesting/test_signal_plan_scheduled.py`, `tests/backtesting/test_research_sweep_ranking.py`, and `tests/backtesting/test_stage5_parity.py`). The defect-to-test mapping is in `backtesting/DEFECT_TEST_MAPPING.md`.
 
 ## Explicit limitations
 

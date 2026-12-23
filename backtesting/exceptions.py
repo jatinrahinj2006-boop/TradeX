@@ -19,6 +19,10 @@ class StrategyError(BacktestError):
     """Raised when a strategy violates the backtesting strategy contract."""
 
 
+class SignalPlanError(BacktestError):
+    """Raised when a precomputed signal plan/series is invalid or misaligned."""
+
+
 class OrderValidationError(BacktestError):
     """Raised when an order lifecycle operation is invalid."""
 

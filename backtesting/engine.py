@@ -10,13 +10,14 @@ import pandas as pd
 
 from .config import BacktestConfig, validate_annualization_frequency
 from .data.feed import MarketDataFeed
-from .data.validator import VALIDATOR_VERSION, validate_market_data
-from .exceptions import StrategyError
+from .data.validator import VALIDATOR_VERSION, ValidatedMarketData, validate_market_data
+from .exceptions import DataValidationError, StrategyError
 from .execution.simulator import ExecutionSimulator
 from .models import (
     BacktestStatus,
     EquityPoint,
     ExecutionRecord,
+    GapPolicy,
     Signal,
     SignalAction,
     WarningRecord,
@@ -125,6 +126,51 @@ class BacktestEngine:
             calendar=config.market_calendar,
             timestamp_unit=config.timestamp_unit,
         )
+        return self._run_validated(validated, strategy, config, run_id=run_id)
+
+    def run_validated(
+        self,
+        validated: ValidatedMarketData,
+        strategy: Strategy,
+        config: BacktestConfig,
+        *,
+        run_id: str | None = None,
+    ) -> BacktestResult:
+        """Execute a strategy against an already validated dataset.
+
+        This is intended for sweeps that validate a dataset once and reuse it
+        across candidates. Each call still constructs a fresh feed, portfolio,
+        order manager, execution simulator, and strategy state through its own
+        lifecycle callbacks. The validated frame is treated as immutable and
+        copied by the feed before use.
+        """
+
+        if not isinstance(validated, ValidatedMarketData):
+            raise TypeError("validated must be a ValidatedMarketData")
+        if not isinstance(config, BacktestConfig):
+            raise TypeError("config must be a BacktestConfig")
+        if not isinstance(strategy, Strategy):
+            raise StrategyError("strategy does not implement the TradeStrategy protocol")
+        strategy_id = getattr(strategy, "strategy_id", "")
+        if not isinstance(strategy_id, str) or not strategy_id.strip():
+            raise StrategyError("strategy_id must be a non-empty string")
+        if config.gap_policy is GapPolicy.RAISE and validated.snapshot.gaps:
+            raise DataValidationError(
+                "validated market data contains gaps and gap_policy is 'raise'"
+            )
+        return self._run_validated(validated, strategy, config, run_id=run_id)
+
+    def _run_validated(
+        self,
+        validated: ValidatedMarketData,
+        strategy: Strategy,
+        config: BacktestConfig,
+        *,
+        run_id: str | None,
+    ) -> BacktestResult:
+        strategy_id = getattr(strategy, "strategy_id", "")
+        if not isinstance(strategy_id, str) or not strategy_id.strip():
+            raise StrategyError("strategy_id must be a non-empty string")
         snapshot = validated.snapshot
         feed = MarketDataFeed(validated)
         portfolio = PortfolioAccounting(
@@ -156,6 +202,12 @@ class BacktestEngine:
                     context=gap.to_dict(),
                 )
             )
+
+        validate_data = getattr(strategy, "validate_data", None)
+        if callable(validate_data):
+            # Optional strategy hook for exact alignment with validated input,
+            # used by ScheduledSignalStrategy before any bar is evaluated.
+            validate_data(validated)
 
         strategy_config = _safe_strategy_config(strategy)
         strategy_version = _strategy_version(strategy)

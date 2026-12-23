@@ -27,6 +27,7 @@ from .exceptions import (
     ExecutionError,
     LookAheadError,
     OrderValidationError,
+    SignalPlanError,
     StrategyError,
     UnsupportedFeatureError,
 )
@@ -49,6 +50,9 @@ from .models import (
 from .performance import PerformanceMetrics
 from .result import BacktestResult
 from .strategy import (
+    ScheduledSignalStrategy,
+    SignalPlan,
+    SignalSeries,
     SmaCrossoverConfig,
     SmaCrossoverStrategy,
     Strategy,
@@ -85,8 +89,12 @@ __all__ = [
     "OrderValidationError",
     "PerformanceMetrics",
     "PositionSnapshot",
+    "ScheduledSignalStrategy",
     "Signal",
     "SignalAction",
+    "SignalPlan",
+    "SignalPlanError",
+    "SignalSeries",
     "SlippageConfig",
     "SmaCrossoverConfig",
     "SmaCrossoverStrategy",
