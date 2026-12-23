@@ -364,7 +364,7 @@ Recommended integration fields:
 python -m pytest tests/backtesting tests/frontend -q -p no:cacheprovider
 ```
 
-Tests cover validation, indicators, SMA signals, order lifecycle, next-bar execution, commissions, slippage, accounting, metrics, invalid orders, insufficient cash, deterministic serialization, partial sells, look-ahead traps, the manually calculated example, regression tests for the documented audit defects (`tests/backtesting/test_p1_remediation.py`, `tests/backtesting/test_p2_remediation.py`, `tests/backtesting/test_stage3_reconciliation.py`, and `tests/frontend/test_dashboard_behavior.py`), and hybrid research/scheduled-replay parity (`tests/backtesting/test_signal_plan_scheduled.py`, `tests/backtesting/test_research_sweep_ranking.py`, and `tests/backtesting/test_stage5_parity.py`). The defect-to-test mapping is in `backtesting/DEFECT_TEST_MAPPING.md`.
+Tests cover validation, indicators, SMA signals, order lifecycle, next-bar execution, commissions, slippage, accounting, metrics, invalid orders, insufficient cash, deterministic serialization, partial sells, look-ahead traps, the manually calculated example, regression tests for the documented audit defects (`tests/backtesting/test_p1_remediation.py`, `tests/backtesting/test_p2_remediation.py`, `tests/backtesting/test_stage3_reconciliation.py`, and `tests/frontend/test_dashboard_behavior.py`), and hybrid research/scheduled-replay parity (`tests/backtesting/test_signal_plan_scheduled.py`, `tests/backtesting/test_research_sweep_ranking.py`, and `tests/backtesting/test_stage5_parity.py`). The defect-to-test mapping is in `backtesting/DEFECT_TEST_MAPPING.md`. The remediation and hybrid-architecture final report is in `backtesting/STAGE6_FINAL_REPORT.md`.
 
 ## Explicit limitations
 
