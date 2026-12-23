@@ -1,0 +1,32 @@
+# Environment
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Frontend tooling / generated artifacts
+node_modules/
+*.log
+*.tmp
+
+# Local / OS / editors
+/VantaForge/
+.DS_Store
+.idea/
+.vscode/
+*.swp

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="TradeX Logo">
+  <defs>
+    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d1729" />
+      <stop offset="100%" stop-color="#08101c" />
+    </linearGradient>
+    <linearGradient id="teal-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#14b8a6" />
+      <stop offset="55%" stop-color="#2dd4bf" />
+      <stop offset="100%" stop-color="#60a5fa" />
+    </linearGradient>
+    <linearGradient id="slash-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.92" />
+      <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.72" />
+    </linearGradient>
+    <filter id="soft-glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Rounded container -->
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#bg-grad)" stroke="#233450" stroke-width="4" />
+
+  <!-- Subtle precision grid -->
+  <g stroke="#233450" stroke-opacity="0.35" stroke-width="1.5">
+    <line x1="64" y1="36" x2="64" y2="220" />
+    <line x1="128" y1="36" x2="128" y2="220" />
+    <line x1="192" y1="36" x2="192" y2="220" />
+    <line x1="36" y1="64" x2="220" y2="64" />
+    <line x1="36" y1="128" x2="220" y2="128" />
+    <line x1="36" y1="192" x2="220" y2="192" />
+  </g>
+
+  <!-- X secondary diagonal (descending, subtle layered cut) -->
+  <path
+    d="M66 66 L102 66 L190 190 L154 190 Z"
+    fill="url(#slash-grad)"
+    opacity="0.88"
+  />
+
+  <!-- Center gap mask for crisp interwoven geometry -->
+  <path
+    d="M54 194 L194 54"
+    stroke="#0b1526"
+    stroke-width="34"
+    stroke-linecap="square"
+  />
+
+  <!-- X primary diagonal (ascending equity vector) -->
+  <path
+    d="M64 190 L162 92"
+    stroke="url(#teal-grad)"
+    stroke-width="26"
+    stroke-linecap="round"
+    filter="url(#soft-glow)"
+  />
+  <path
+    d="M142 66 L192 64 L190 114 Z"
+    fill="url(#teal-grad)"
+  />
+
+  <!-- Crisp execution node at intersection -->
+  <circle cx="128" cy="128" r="8" fill="#08101c" stroke="#e8eef8" stroke-width="3.5" />
+</svg>

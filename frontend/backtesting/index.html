@@ -5,69 +5,197 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="TradeX backtesting dashboard for inspecting deterministic engine results, equity curves, trades, execution assumptions, and diagnostics."
+      content="TradeX backtesting dashboard for inspecting deterministic engine results, equity curves, trades, diagnostics, provenance, and execution assumptions."
     />
-    <title>TradeX — Backtest Review</title>
+    <title>TradeX — Backtesting</title>
+    <link rel="icon" type="image/png" href="./tradex-logo.png" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to dashboard</a>
 
     <div class="app-shell">
+      <!-- 1. Main Platform Navigation -->
       <header class="topbar">
-        <div class="brand" aria-label="TradeX Backtest Review">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 28 28" role="presentation">
-              <path d="M3 20.5 9.5 13l4.5 4.5L24.5 6" />
-              <path d="M19 6h5.5v5.5" />
-            </svg>
-          </span>
-          <span class="brand-name">TradeX</span>
-          <span class="brand-separator" aria-hidden="true">/</span>
-          <span class="brand-section">Backtest Review</span>
-        </div>
+        <div class="topbar-inner">
+          <div class="brand-cluster">
+            <div class="brand" aria-label="TradeX">
+              <span class="brand-mark" aria-hidden="true">
+                <img src="./tradex-logo.png" alt="" width="32" height="32" />
+              </span>
+              <span class="brand-name">TradeX</span>
+            </div>
 
-        <div class="topbar-actions">
-          <span id="data-source-badge" class="badge badge-sample">Sample run</span>
-          <label class="button button-secondary file-button">
-            <span>Load result JSON</span>
-            <input id="file-input" type="file" accept="application/json,.json" />
-          </label>
-          <button id="reset-sample" class="button button-ghost" type="button">
-            Reset sample
-          </button>
+            <nav class="primary-nav" aria-label="Platform modules">
+              <span class="nav-item nav-item-disabled" aria-disabled="true" title="Not yet implemented in this standalone frontend">
+                Dashboard
+              </span>
+              <a class="nav-item nav-item-active" href="#main" aria-current="page">
+                Backtesting
+              </a>
+              <span class="nav-item nav-item-disabled" aria-disabled="true" title="CLI-only module; web UI not yet connected">
+                Research
+              </span>
+              <span class="nav-item nav-item-disabled" aria-disabled="true" title="Not yet implemented in this standalone frontend">
+                Strategies
+              </span>
+              <span class="nav-item nav-item-disabled" aria-disabled="true" title="Integration slot available under Advanced Details">
+                AI Agents
+              </span>
+              <span class="nav-item nav-item-disabled" aria-disabled="true" title="Integration slot available under Advanced Details">
+                Risk Gate
+              </span>
+            </nav>
+          </div>
+
+          <div class="topbar-meta">
+            <span id="data-source-badge" class="source-pill badge badge-sample">
+              <span class="source-dot" aria-hidden="true"></span>
+              Sample run
+            </span>
+          </div>
         </div>
       </header>
 
       <main id="main" class="main-content">
-        <section class="panel run-header" aria-labelledby="run-title">
-          <div class="run-header-main">
-            <p class="eyebrow">Backtest run</p>
-            <h1 id="run-title">Loading backtest…</h1>
-            <p id="run-meta" class="run-meta"></p>
+        <!-- 2. Backtesting Overview Header & Actions -->
+        <section class="page-header intro-item" aria-labelledby="page-title">
+          <div class="page-header-main">
+            <p class="eyebrow">Deterministic Event-Driven Engine</p>
+            <div class="title-row">
+              <h1 id="page-title">Backtesting</h1>
+              <div id="run-status" class="status-slot" aria-live="polite"></div>
+            </div>
+            <p class="run-subtitle-line">
+              <span id="run-title" class="run-strategy-label">Loading backtest…</span>
+              <span class="dot-sep" aria-hidden="true">·</span>
+              <span id="run-meta" class="run-meta"></span>
+            </p>
           </div>
-          <div class="run-header-side">
-            <div id="run-status" class="status-slot" aria-live="polite"></div>
-            <p class="run-caption">Computed independently by the TradeX backtesting engine.</p>
+
+          <div class="action-group" role="group" aria-label="Backtest actions">
+            <button
+              class="button button-disabled"
+              type="button"
+              disabled
+              title="Run backtests via Python CLI (no backend execution endpoint is connected to this static dashboard)"
+            >
+              <svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 3.2v9.6M3.2 8h9.6" />
+              </svg>
+              <span>New Backtest</span>
+            </button>
+
+            <label class="button button-primary file-button">
+              <svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 10V3M8 3L5.2 5.8M8 3l2.8 2.8" />
+                <path d="M2.5 10.5v2a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2" />
+              </svg>
+              <span>Import Results</span>
+              <input id="file-input" type="file" accept="application/json,.json" />
+            </label>
+
+            <button id="reset-sample" class="button button-secondary" type="button">
+              <svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3 8a5 5 0 1 1 1.46 3.54" />
+                <path d="M3 4.5V8h3.5" />
+              </svg>
+              <span>Sample Run</span>
+            </button>
           </div>
         </section>
 
-        <div id="sample-notice" class="banner banner-info" role="note" hidden>
-          <strong>Sample data.</strong>
-          This is a deterministic TradeX engine example, not live market data or a profitability
-          claim. Load a <code>BacktestResult</code> JSON file to inspect another run.
+        <!-- Contextual Notices -->
+        <div id="sample-notice" class="banner banner-info intro-item" role="note" hidden>
+          <strong>Sample run.</strong>
+          Deterministic TradeX example computed locally — not live market data or a profitability claim.
+          Use <strong>Import Results</strong> to load any <code>BacktestResult</code> JSON file.
         </div>
 
         <div id="error-banner" class="banner banner-error" role="alert" hidden></div>
 
-        <section id="metric-grid" class="metric-grid" aria-label="Key performance metrics"></section>
+        <!-- Headline Primary Metrics (populated directly from BacktestResult) -->
+        <section id="metric-grid" class="metric-grid intro-item" aria-label="Key performance metrics"></section>
 
-        <section class="dashboard-grid" aria-label="Performance and diagnostics">
-          <article class="panel chart-panel" aria-labelledby="equity-title">
-            <header class="panel-header">
+        <!-- 3. Results Section — 4 Clean Tabs -->
+        <nav class="tab-bar intro-item" aria-label="Backtest result views">
+          <div class="tablist" role="tablist" aria-label="Results sections">
+            <span class="tab-indicator" id="tab-indicator" aria-hidden="true"></span>
+            <button
+              id="tab-overview"
+              class="tab-button"
+              role="tab"
+              type="button"
+              aria-selected="true"
+              aria-controls="panel-overview"
+              tabindex="0"
+            >
+              <svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M2 11.5l4-4 3 3 5-6" />
+                <path d="M11 4.5h3v3" />
+              </svg>
+              Overview
+            </button>
+            <button
+              id="tab-trades"
+              class="tab-button"
+              role="tab"
+              type="button"
+              aria-selected="false"
+              aria-controls="panel-trades"
+              tabindex="-1"
+            >
+              <svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h7" />
+              </svg>
+              Trades
+            </button>
+            <button
+              id="tab-diagnostics"
+              class="tab-button"
+              role="tab"
+              type="button"
+              aria-selected="false"
+              aria-controls="panel-diagnostics"
+              tabindex="-1"
+            >
+              <svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 2.4l6 10.6H2L8 2.4z" />
+                <path d="M8 6.5v3M8 11.2h.01" />
+              </svg>
+              Diagnostics
+            </button>
+            <button
+              id="tab-advanced"
+              class="tab-button"
+              role="tab"
+              type="button"
+              aria-selected="false"
+              aria-controls="panel-advanced"
+              tabindex="-1"
+            >
+              <svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="5.5" />
+                <path d="M8 7.5v3.5M8 5.2h.01" />
+              </svg>
+              Advanced Details
+            </button>
+          </div>
+          <p class="tab-hint">← → to switch tabs</p>
+        </nav>
+
+        <!-- Tab 1: Overview (Equity Curve + Drawdown Chart) -->
+        <section
+          id="panel-overview"
+          class="tab-panel"
+          role="tabpanel"
+          aria-labelledby="tab-overview"
+        >
+          <article class="surface chart-panel" aria-labelledby="equity-title">
+            <header class="surface-header">
               <div>
-                <p class="eyebrow">Performance</p>
-                <h2 id="equity-title">Equity and drawdown</h2>
+                <h2 id="equity-title">Equity curve &amp; drawdown</h2>
+                <p class="surface-subtitle">Timestamp-spaced bar-close observations · signals execute at next bar open</p>
               </div>
               <div class="chart-legend" aria-hidden="true">
                 <span class="legend-item"><span class="legend-swatch legend-equity"></span>Equity</span>
@@ -78,122 +206,256 @@
             <div id="equity-chart" class="chart-host">
               <p class="empty-state">No equity observations in this result.</p>
             </div>
-            <p class="chart-note">
-              Hover the equity chart for bar-close values. Bar-close observations only; signals
-              execute at the next bar open.
-            </p>
             <details class="data-table-disclosure">
               <summary>View equity data table</summary>
               <div id="equity-table" class="table-wrap"></div>
             </details>
           </article>
+        </section>
 
-          <aside class="panel diagnostics-panel" aria-labelledby="diagnostics-title">
-            <header class="panel-header">
+        <!-- Tab 2: Trades -->
+        <section
+          id="panel-trades"
+          class="tab-panel"
+          role="tabpanel"
+          aria-labelledby="tab-trades"
+          hidden
+        >
+          <article class="surface" aria-labelledby="trades-title">
+            <header class="surface-header">
               <div>
-                <p class="eyebrow">Diagnostics</p>
-                <h2 id="diagnostics-title">Warnings and open positions</h2>
+                <h2 id="trades-title">Closed trades</h2>
+                <p class="surface-subtitle">Round-trip entry/exit prices, gross P&amp;L, commissions, and realised net P&amp;L</p>
               </div>
+              <span id="trades-count" class="panel-count"></span>
             </header>
-            <div class="diagnostics-section">
-              <h3 class="subsection-title">Simulation warnings</h3>
+            <div id="trades-table" class="table-wrap"></div>
+          </article>
+        </section>
+
+        <!-- Tab 3: Diagnostics -->
+        <section
+          id="panel-diagnostics"
+          class="tab-panel"
+          role="tabpanel"
+          aria-labelledby="tab-diagnostics"
+          hidden
+        >
+          <div class="two-column">
+            <article class="surface" aria-labelledby="warnings-title">
+              <header class="surface-header">
+                <div>
+                  <h2 id="warnings-title">Validation &amp; simulation warnings</h2>
+                  <p class="surface-subtitle">Structured engine diagnostics emitted during this run</p>
+                </div>
+              </header>
               <div id="warnings-list"></div>
-            </div>
-            <div class="diagnostics-section">
-              <h3 class="subsection-title">Open positions at end</h3>
+            </article>
+
+            <article class="surface" aria-labelledby="positions-title">
+              <header class="surface-header">
+                <div>
+                  <h2 id="positions-title">Open positions at end</h2>
+                  <p class="surface-subtitle">Remaining exposure marked at the final bar close</p>
+                </div>
+              </header>
               <div id="open-positions"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Tab 4: Advanced Details -->
+        <section
+          id="panel-advanced"
+          class="tab-panel"
+          role="tabpanel"
+          aria-labelledby="tab-advanced"
+          hidden
+        >
+          <div class="stack">
+            <div class="two-column">
+              <article class="surface" aria-labelledby="provenance-title">
+                <header class="surface-header">
+                  <div>
+                    <h2 id="provenance-title">Run &amp; data provenance</h2>
+                    <p class="surface-subtitle">Snapshot hash, interval, timezone, and row count</p>
+                  </div>
+                </header>
+                <div id="provenance-grid" class="assumption-grid assumption-grid-compact"></div>
+              </article>
+
+              <article class="surface integration-panel" aria-labelledby="integration-title">
+                <header class="surface-header">
+                  <div>
+                    <h2 id="integration-title">Integration slots</h2>
+                    <p class="surface-subtitle">Reserved hooks for future Risk Gate &amp; AI Agent context</p>
+                  </div>
+                </header>
+                <div class="slot-group">
+                  <div id="risk-gate-slot" class="integration-slot">
+                    <h3 class="subsection-title">Risk Gate</h3>
+                    <p class="empty-state">
+                      Not connected. Call <code>TradeXBacktestDashboard.setRiskGate(payload)</code>.
+                    </p>
+                  </div>
+                  <div id="agent-context-slot" class="integration-slot">
+                    <h3 class="subsection-title">Agent context</h3>
+                    <p class="empty-state">
+                      Not connected. Call <code>TradeXBacktestDashboard.setAgentContext(payload)</code>.
+                    </p>
+                  </div>
+                </div>
+              </article>
             </div>
-          </aside>
+
+            <article class="surface" aria-labelledby="assumptions-title">
+              <header class="surface-header">
+                <div>
+                  <h2 id="assumptions-title">Strategy config &amp; execution assumptions</h2>
+                  <p class="surface-subtitle">Commission, slippage, spread, calendar, and annualisation rules</p>
+                </div>
+              </header>
+              <div id="assumptions-grid" class="assumption-grid"></div>
+            </article>
+
+            <article class="surface" aria-labelledby="orders-title">
+              <header class="surface-header">
+                <div>
+                  <h2 id="orders-title">Orders</h2>
+                  <p class="surface-subtitle">Order lifecycle and next-bar eligibility index</p>
+                </div>
+                <span id="orders-count" class="panel-count"></span>
+              </header>
+              <div id="orders-table" class="table-wrap"></div>
+            </article>
+
+            <article class="surface" aria-labelledby="executions-title">
+              <header class="surface-header">
+                <div>
+                  <h2 id="executions-title">Executions</h2>
+                  <p class="surface-subtitle">Simulated fill prices, notional, fees, and slippage cost</p>
+                </div>
+                <span id="executions-count" class="panel-count"></span>
+              </header>
+              <div id="executions-table" class="table-wrap"></div>
+            </article>
+          </div>
         </section>
 
-        <section class="panel" aria-labelledby="assumptions-title">
-          <header class="panel-header">
-            <div>
-              <p class="eyebrow">Execution assumptions</p>
-              <h2 id="assumptions-title">What this simulation assumed</h2>
-            </div>
-          </header>
-          <div id="assumptions-grid" class="assumption-grid"></div>
-        </section>
-
-        <section class="panel" aria-labelledby="trades-title">
-          <header class="panel-header">
-            <div>
-              <p class="eyebrow">Closed trades</p>
-              <h2 id="trades-title">Round-trip trade history</h2>
-            </div>
-            <span id="trades-count" class="panel-count"></span>
-          </header>
-          <div id="trades-table" class="table-wrap"></div>
-        </section>
-
-        <section class="two-column" aria-label="Order and execution histories">
-          <article class="panel" aria-labelledby="orders-title">
-            <header class="panel-header">
-              <div>
-                <p class="eyebrow">Order management</p>
-                <h2 id="orders-title">Orders</h2>
+        <!-- 4. Expandable Engine Architecture Section -->
+        <section class="surface disclosure-surface" aria-labelledby="architecture-heading">
+          <details class="architecture-details">
+            <summary id="architecture-heading" class="architecture-summary">
+              <div class="summary-left">
+                <svg class="summary-icon" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M8 1.5l5.5 3.1v6.8L8 14.5l-5.5-3.1V4.6L8 1.5z" />
+                  <path d="M8 8l5.5-3.4M8 8v6.5M8 8L2.5 4.6" />
+                </svg>
+                <span>Engine Architecture &amp; Technical Guarantees</span>
               </div>
-              <span id="orders-count" class="panel-count"></span>
-            </header>
-            <div id="orders-table" class="table-wrap"></div>
-          </article>
+              <span class="summary-tag">Expand to inspect pipeline</span>
+            </summary>
 
-          <article class="panel" aria-labelledby="executions-title">
-            <header class="panel-header">
-              <div>
-                <p class="eyebrow">Execution simulator</p>
-                <h2 id="executions-title">Executions</h2>
-              </div>
-              <span id="executions-count" class="panel-count"></span>
-            </header>
-            <div id="executions-table" class="table-wrap"></div>
-          </article>
-        </section>
-
-        <section class="two-column" aria-label="Provenance and integration readiness">
-          <article class="panel" aria-labelledby="provenance-title">
-            <header class="panel-header">
-              <div>
-                <p class="eyebrow">Data provenance</p>
-                <h2 id="provenance-title">Input snapshot</h2>
-              </div>
-            </header>
-            <div id="provenance-grid" class="assumption-grid"></div>
-          </article>
-
-          <article class="panel integration-panel" aria-labelledby="integration-title">
-            <header class="panel-header">
-              <div>
-                <p class="eyebrow">Integration readiness</p>
-                <h2 id="integration-title">Agent and Risk Gate slots</h2>
-              </div>
-            </header>
-            <div id="risk-gate-slot" class="integration-slot">
-              <h3 class="subsection-title">Risk Gate</h3>
-              <p class="empty-state">
-                Not connected. Future integrations can call
-                <code>TradeXBacktestDashboard.setRiskGate(payload)</code>.
+            <div class="architecture-body">
+              <p class="arch-intro">
+                TradeX separates fast candidate discovery from authoritative simulation. Vectorized research narrows parameter grids into an explicit <code>SignalPlan</code>, which the event-driven engine replays bar by bar with chronological order eligibility, explicit costs, and reconciled portfolio accounting.
               </p>
+
+              <div class="pipeline" role="list" aria-label="TradeX execution pipeline">
+                <div class="pipeline-step" role="listitem">
+                  <span class="step-index">01</span>
+                  <span class="step-title">Vectorized Research</span>
+                  <span class="step-desc">Fast indicator &amp; sweep ranking</span>
+                </div>
+                <span class="pipeline-arrow" aria-hidden="true">→</span>
+                <div class="pipeline-step" role="listitem">
+                  <span class="step-index">02</span>
+                  <span class="step-title">SignalPlan</span>
+                  <span class="step-desc">Explicit bar-indexed intents</span>
+                </div>
+                <span class="pipeline-arrow" aria-hidden="true">→</span>
+                <div class="pipeline-step" role="listitem">
+                  <span class="step-index">03</span>
+                  <span class="step-title">Event-Driven Execution</span>
+                  <span class="step-desc">Next-bar-open fills &amp; costs</span>
+                </div>
+                <span class="pipeline-arrow" aria-hidden="true">→</span>
+                <div class="pipeline-step" role="listitem">
+                  <span class="step-index">04</span>
+                  <span class="step-title">Portfolio Accounting</span>
+                  <span class="step-desc">Authoritative cash &amp; positions</span>
+                </div>
+                <span class="pipeline-arrow" aria-hidden="true">→</span>
+                <div class="pipeline-step" role="listitem">
+                  <span class="step-index">05</span>
+                  <span class="step-title">Performance Metrics</span>
+                  <span class="step-desc">Stable BacktestResult contract</span>
+                </div>
+              </div>
+
+              <!-- 5. Technical Guarantees (strictly supported by implementation) -->
+              <div class="guarantees-section">
+                <h3 class="subsection-title">Technical guarantees</h3>
+                <ul class="guarantees-grid">
+                  <li class="guarantee-item">
+                    <span class="guarantee-dot" aria-hidden="true"></span>
+                    <div>
+                      <strong>Look-ahead protection via public strategy API</strong>
+                      <p>Strategies receive sequential bar snapshots up to the current close; future bars are not exposed through the public interface.</p>
+                    </div>
+                  </li>
+                  <li class="guarantee-item">
+                    <span class="guarantee-dot" aria-hidden="true"></span>
+                    <div>
+                      <strong>Next-bar-open execution</strong>
+                      <p>Signals emitted at bar <code>i</code> close are enforced as eligible only at bar <code>i + 1</code> open.</p>
+                    </div>
+                  </li>
+                  <li class="guarantee-item">
+                    <span class="guarantee-dot" aria-hidden="true"></span>
+                    <div>
+                      <strong>Deterministic &amp; reproducible behaviour</strong>
+                      <p>Identical inputs, configuration, and UTC-quantized timestamps produce matching run results and SHA-256 snapshot hashes.</p>
+                    </div>
+                  </li>
+                  <li class="guarantee-item">
+                    <span class="guarantee-dot" aria-hidden="true"></span>
+                    <div>
+                      <strong>Explicit trading costs</strong>
+                      <p>Commissions, slippage, and half-spread are modelled explicitly without double-deducting embedded price impact.</p>
+                    </div>
+                  </li>
+                  <li class="guarantee-item">
+                    <span class="guarantee-dot" aria-hidden="true"></span>
+                    <div>
+                      <strong>Structured diagnostics</strong>
+                      <p>Data gaps, rejected orders, and simulation warnings are emitted as typed records attached to each result.</p>
+                    </div>
+                  </li>
+                  <li class="guarantee-item">
+                    <span class="guarantee-dot" aria-hidden="true"></span>
+                    <div>
+                      <strong>Event-driven accounting as source of truth</strong>
+                      <p>Closed-trade P&amp;L, open positions, and equity curves are derived exclusively from chronological fills and marks.</p>
+                    </div>
+                  </li>
+                </ul>
+              </div>
             </div>
-            <div id="agent-context-slot" class="integration-slot">
-              <h3 class="subsection-title">Agent context</h3>
-              <p class="empty-state">
-                Not connected. Future integrations can call
-                <code>TradeXBacktestDashboard.setAgentContext(payload)</code>.
-              </p>
-            </div>
-          </article>
+          </details>
         </section>
       </main>
 
       <footer class="footer">
-        <span>TradeX Backtesting Engine · deterministic contract view</span>
-        <span id="footer-run-id"></span>
+        <div class="footer-inner">
+          <span>TradeX · Standalone deterministic backtest review</span>
+          <span id="footer-run-id" class="mono"></span>
+        </div>
       </footer>
     </div>
 
     <script src="./sample-result.js"></script>
     <script src="./app.js"></script>
+    <script src="./tabs.js"></script>
   </body>
 </html>

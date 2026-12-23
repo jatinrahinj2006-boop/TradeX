@@ -772,7 +772,8 @@
       return equityBottom - ((value - minEq) / (maxEq - minEq)) * (equityBottom - top);
     }
 
-    // Equity grid lines and labels.
+    // Equity grid lines and labels (use full precision when range is narrow so ticks stay distinct).
+    const usePreciseTicks = maxEq - minEq < Math.max(1000, Math.abs(maxEq) * 0.05);
     for (let i = 0; i <= 3; i += 1) {
       const value = minEq + ((maxEq - minEq) * i) / 3;
       const y = yEq(value);
@@ -791,7 +792,7 @@
         "text-anchor": "end",
         class: "chart-axis-label",
       });
-      label.textContent = fmtCompact(value);
+      label.textContent = usePreciseTicks ? fmtMoney(value) : fmtCompact(value);
       svg.appendChild(label);
     }
 
@@ -812,7 +813,7 @@
       "text-anchor": "end",
       class: "chart-baseline-label",
     });
-    initialTag.textContent = "Initial " + fmtCompact(payload.initial_capital);
+    initialTag.textContent = "Initial " + (usePreciseTicks ? fmtMoney(payload.initial_capital) : fmtCompact(payload.initial_capital));
     svg.appendChild(initialTag);
 
     // Equity line and fill.
