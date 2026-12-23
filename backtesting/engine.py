@@ -8,7 +8,7 @@ from typing import Any, Sequence
 
 import pandas as pd
 
-from .config import BacktestConfig
+from .config import BacktestConfig, validate_annualization_frequency
 from .data.feed import MarketDataFeed
 from .data.validator import validate_market_data
 from .exceptions import StrategyError
@@ -82,20 +82,27 @@ class BacktestEngine:
             symbol,
             gap_policy=config.gap_policy,
             gap_factor=config.gap_factor,
+            calendar=config.market_calendar,
+            timestamp_unit=config.timestamp_unit,
         )
         snapshot = validated.snapshot
         feed = MarketDataFeed(validated)
         portfolio = PortfolioAccounting(
             initial_capital=config.initial_capital,
             cash_tolerance=config.cash_tolerance,
+            quantity_tolerance=config.quantity_tolerance,
         )
         order_manager = OrderManager(
             max_open_orders_per_symbol=config.max_open_orders_per_symbol,
-            tolerance=config.cash_tolerance,
+            quantity_tolerance=config.quantity_tolerance,
         )
         simulator = ExecutionSimulator.from_config(config)
 
         warnings: list[WarningRecord] = []
+        for code, message in validate_annualization_frequency(
+            config, snapshot.bar_interval_seconds
+        ):
+            warnings.append(WarningRecord(code=code, message=message))
         for gap in snapshot.gaps:
             warnings.append(
                 WarningRecord(
@@ -321,13 +328,21 @@ class BacktestEngine:
             ),
             "gap_policy": config.gap_policy.value,
             "gap_factor": config.gap_factor,
+            "market_calendar": config.market_calendar,
             "max_open_orders_per_symbol": config.max_open_orders_per_symbol,
             "cash_tolerance": config.cash_tolerance,
+            "quantity_tolerance": config.quantity_tolerance,
+            "bar_frequency": (
+                config.bar_frequency.value if config.bar_frequency is not None else None
+            ),
             "periods_per_year": config.periods_per_year,
             "risk_free_rate_annual": config.risk_free_rate_annual,
             "annualization_convention": (
                 "volatility/sharpe use sqrt(periods_per_year); "
-                "CAGR time basis is return_observations / periods_per_year"
+                "CAGR time basis is return_observations / periods_per_year; "
+                "periods_per_year must match the market calendar (for example 252 or 365 "
+                "for daily stock sessions vs 24/7 crypto, 52 for weekly bars, 98280-525600 "
+                "for minute bars depending on session convention)"
             ),
             "risk_free_rate_convention": "(1 + annual_rate) ** (1 / periods_per_year) - 1",
             "max_drawdown_sign": "negative_decimal",

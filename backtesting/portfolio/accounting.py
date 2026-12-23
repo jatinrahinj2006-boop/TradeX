@@ -24,14 +24,22 @@ class PortfolioAccounting:
     is reported separately for diagnostics and is never deducted twice.
     """
 
-    def __init__(self, initial_capital: float, cash_tolerance: float = 1e-9) -> None:
+    def __init__(
+        self,
+        initial_capital: float,
+        cash_tolerance: float = 1e-9,
+        quantity_tolerance: float = 1e-9,
+    ) -> None:
         if not math.isfinite(float(initial_capital)) or initial_capital <= 0:
             raise AccountingError("initial_capital must be finite and positive")
         if not math.isfinite(float(cash_tolerance)) or cash_tolerance < 0:
             raise AccountingError("cash_tolerance must be finite and non-negative")
+        if not math.isfinite(float(quantity_tolerance)) or quantity_tolerance < 0:
+            raise AccountingError("quantity_tolerance must be finite and non-negative")
         self._initial_capital = float(initial_capital)
         self._cash = float(initial_capital)
-        self._tolerance = float(cash_tolerance)
+        self._cash_tolerance = float(cash_tolerance)
+        self._quantity_tolerance = float(quantity_tolerance)
         self._positions: dict[str, PositionState] = {}
         self._realized_pnl_gross = 0.0
         self._realized_pnl_net = 0.0
@@ -168,7 +176,7 @@ class PortfolioAccounting:
 
     def _apply_buy(self, execution: ExecutionRecord) -> None:
         required_cash = execution.quantity * execution.execution_price + execution.commission
-        if required_cash > self._cash + self._tolerance:
+        if required_cash > self._cash + self._cash_tolerance:
             raise AccountingError(
                 f"insufficient cash for execution {execution.execution_id}: "
                 f"required={required_cash}, available={self._cash}"
@@ -199,7 +207,7 @@ class PortfolioAccounting:
         self._cash -= required_cash
         self._total_commissions += execution.commission
         self._total_slippage += execution.slippage_cost
-        if self._cash < 0 and abs(self._cash) <= self._tolerance:
+        if self._cash < 0 and abs(self._cash) <= self._cash_tolerance:
             self._cash = 0.0
 
     def _apply_sell(self, execution: ExecutionRecord) -> TradeRecord:
@@ -208,19 +216,23 @@ class PortfolioAccounting:
             raise AccountingError(
                 f"insufficient position for SELL execution {execution.execution_id}"
             )
-        if execution.quantity > position.quantity + self._tolerance:
+        if execution.quantity > position.quantity + self._quantity_tolerance:
             raise AccountingError(
                 f"sell quantity {execution.quantity} exceeds position {position.quantity} "
                 f"for execution {execution.execution_id}"
             )
-        resulting_cash = self._cash + execution.quantity * execution.execution_price - execution.commission
-        if resulting_cash < -self._tolerance:
+        # Quantities within tolerance are clipped to the held quantity so an
+        # execution can never credit cash for more shares than are held.
+        closing_quantity = min(float(execution.quantity), position.quantity)
+        resulting_cash = (
+            self._cash + closing_quantity * execution.execution_price - execution.commission
+        )
+        if resulting_cash < -self._cash_tolerance:
             raise AccountingError(
                 f"insufficient cash for SELL execution {execution.execution_id}: "
                 f"resulting_cash={resulting_cash}"
             )
 
-        closing_quantity = execution.quantity
         fraction = (
             1.0
             if closing_quantity >= position.quantity
@@ -237,7 +249,7 @@ class PortfolioAccounting:
         net_pnl = gross_pnl - entry_commission - execution.commission
 
         remaining_quantity = position.quantity - closing_quantity
-        if remaining_quantity <= self._tolerance:
+        if remaining_quantity <= 0:
             remaining_quantity = 0.0
             position.average_entry_price = 0.0
             position.entry_fees_remaining = 0.0
@@ -245,12 +257,20 @@ class PortfolioAccounting:
             position.opened_at = None
             position.opened_bar_index = None
         else:
+            # Preserve any residual quantity; do not erase it based on a cash
+            # tolerance. Entry cost allocations remain proportional.
             position.average_entry_price = average_entry_price
-            position.entry_fees_remaining -= entry_commission
-            position.entry_slippage_remaining -= entry_slippage
+            position.entry_fees_remaining = max(
+                0.0, position.entry_fees_remaining - entry_commission
+            )
+            position.entry_slippage_remaining = max(
+                0.0, position.entry_slippage_remaining - entry_slippage
+            )
         position.quantity = remaining_quantity
 
-        self._cash += closing_quantity * execution.execution_price - execution.commission
+        if resulting_cash < 0 and abs(resulting_cash) <= self._cash_tolerance:
+            resulting_cash = 0.0
+        self._cash = resulting_cash
         self._total_commissions += execution.commission
         self._total_slippage += execution.slippage_cost
         self._realized_pnl_gross += gross_pnl

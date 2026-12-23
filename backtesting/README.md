@@ -70,7 +70,9 @@ Validation rules:
 - `low` must be at most `open`, `close`, and `high`.
 - Missing values and non-finite values are rejected.
 - Rows are never sorted automatically.
-- Gaps are detected relative to the median timestamp interval and never filled. `GapPolicy.WARN` emits `DATA_GAP` warnings; `GapPolicy.RAISE` fails validation.
+- Gaps are detected when a timestamp delta is greater than or equal to `gap_factor * median_delta`; a single missing regular interval is therefore detected at the default `gap_factor=2.0`. Missing intervals are counted from the expected grid and never filled.
+- `gap_policy` is preserved: `GapPolicy.WARN` emits `DATA_GAP` warnings; `GapPolicy.RAISE` fails validation.
+- Gap detection defaults to a continuous 24/7 calendar. For daily stock-market-style data set `market_calendar="weekdays"` or pass `WeekdayCalendar` (with optional explicit holidays). This is an explicit Mon-Fri calendar, not a full exchange calendar; holidays, half-days, and intraday sessions must be supplied explicitly or handled by a custom calendar.
 
 Bar timestamp semantics: the source timestamp is stored on each bar and record. Execution eligibility is enforced by `bar_index`, not by timestamp arithmetic. A signal produced at the close of bar `i` is eligible only at bar `i + 1`.
 
@@ -120,10 +122,24 @@ BacktestConfig(
     risk_free_rate_annual=0.0,
     gap_policy=GapPolicy.WARN,
     gap_factor=2.0,
+    market_calendar="continuous",  # or "weekdays" for Mon-Fri stock sessions
     max_open_orders_per_symbol=1,
     cash_tolerance=1e-9,
+    quantity_tolerance=1e-9,
+    bar_frequency=None,  # optional explicit BarFrequency assertion
+    timestamp_unit=None,  # required for numeric timestamp columns
 )
 ```
+
+Nested configuration objects (`commission`, `slippage`, `spread`) are type-validated and invalid types raise `ConfigurationError` immediately.
+
+Annualization consistency:
+
+- `periods_per_year` is checked against the observed median bar spacing. Daily bars accept 200-400 (for example 252 stock sessions or 365 calendar days), hourly bars 500-20,000, minute bars 20,000-600,000, and weekly bars 20-100.
+- A mismatch raises `ConfigurationError` instead of silently applying daily 252 defaults to minute or weekly data.
+- `bar_frequency` may explicitly assert the observed class; a contradiction raises `ConfigurationError`.
+- With only one bar there is insufficient timestamp evidence to verify frequency, so the engine emits `ANNUALIZATION_FREQUENCY_UNVERIFIED` rather than inventing a frequency.
+- Crypto 24/7 and stock-session conventions differ (for example minute data commonly uses 525,600 for 24/7 crypto versus 98,280 for 252 sessions x 390 minutes); configure `periods_per_year` explicitly for the intended convention.
 
 Commission models:
 
@@ -206,7 +222,9 @@ Pending orders still open after the final bar are marked `EXPIRED` and produce a
 - Entry commissions are allocated proportionally when a long position is partially or fully closed.
 - Equity is `cash + market value of open positions`.
 - Long-only initially. Selling more than the held position is rejected.
+- Cash tolerance and quantity tolerance are separate. `cash_tolerance` governs cash comparisons and small negative-cash normalization; `quantity_tolerance` governs tiny floating-point quantity equality/clipping. Oversells beyond quantity tolerance are rejected, tiny overshoots within quantity tolerance are clipped to the held quantity, and residual quantities are preserved rather than dropped as zero.
 - Every fill must pass cash/position invariants before accounting state is mutated.
+- `MarketDataView` owns isolated, read-only copies of only the visible bar prefix. Public future access raises `LookAheadError`; private mutation cannot change feed storage. Python in-process strategies are trusted code, not a security sandbox.
 
 ## Result contract
 

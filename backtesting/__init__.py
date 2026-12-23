@@ -1,7 +1,23 @@
 """TradeX standalone quantitative backtesting engine."""
 
-from .config import BacktestConfig, CommissionConfig, SlippageConfig, SpreadConfig
-from .data import DataGap, DataSnapshot, MarketDataFeed, MarketDataView, validate_market_data
+from .config import (
+    BacktestConfig,
+    BarFrequency,
+    CommissionConfig,
+    SlippageConfig,
+    SpreadConfig,
+    validate_annualization_frequency,
+)
+from .data import (
+    ContinuousCalendar,
+    DataGap,
+    DataSnapshot,
+    MarketDataFeed,
+    MarketDataView,
+    TradingCalendar,
+    WeekdayCalendar,
+    validate_market_data,
+)
 from .engine import BacktestEngine, ENGINE_VERSION, run_backtest
 from .exceptions import (
     AccountingError,
@@ -47,8 +63,10 @@ __all__ = [
     "BacktestResult",
     "BacktestStatus",
     "Bar",
+    "BarFrequency",
     "CommissionConfig",
     "ConfigurationError",
+    "ContinuousCalendar",
     "DataGap",
     "DataSnapshot",
     "DataValidationError",
@@ -77,8 +95,11 @@ __all__ = [
     "StrategyContext",
     "StrategyError",
     "TradeRecord",
+    "TradingCalendar",
     "UnsupportedFeatureError",
     "WarningRecord",
+    "WeekdayCalendar",
     "run_backtest",
+    "validate_annualization_frequency",
     "validate_market_data",
 ]

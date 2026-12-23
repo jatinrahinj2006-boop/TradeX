@@ -12,9 +12,12 @@ import pandas as pd
 
 from ..exceptions import DataValidationError
 from ..models import GapPolicy
+from .calendar import TradingCalendar, resolve_calendar
 from .snapshot import DataGap, DataSnapshot
 
 VALIDATOR_VERSION = "1.0"
+
+ALLOWED_TIMESTAMP_UNITS = {"D", "h", "m", "s", "ms", "us", "ns"}
 
 REQUIRED_COLUMNS = ("timestamp", "open", "high", "low", "close", "volume")
 PRICE_COLUMNS = ("open", "high", "low", "close")
@@ -53,6 +56,8 @@ def validate_market_data(
     *,
     gap_policy: GapPolicy = GapPolicy.WARN,
     gap_factor: float = 2.0,
+    calendar: str | TradingCalendar | None = None,
+    timestamp_unit: str | None = None,
 ) -> ValidatedMarketData:
     """Validate OHLCV input and return canonical data with a provenance snapshot.
 
@@ -60,6 +65,11 @@ def validate_market_data(
     structural problem raises :class:`DataValidationError`. Gaps are recorded in
     the snapshot; depending on ``gap_policy`` they are either returned for warning
     generation or cause a validation failure.
+
+    Timestamps are normalized to UTC and explicitly quantized to microseconds so
+    Python datetimes in bars/snapshots preserve the same precision as the
+    canonical hash. Numeric timestamp columns require an explicit
+    ``timestamp_unit``; they are never silently interpreted as nanoseconds.
     """
 
     if not isinstance(data, pd.DataFrame):
@@ -72,6 +82,16 @@ def validate_market_data(
         raise DataValidationError("gap_factor must be a number")
     if not math.isfinite(float(gap_factor)) or gap_factor <= 1.0:
         raise DataValidationError("gap_factor must be finite and greater than 1")
+    if timestamp_unit is not None:
+        if not isinstance(timestamp_unit, str) or timestamp_unit not in ALLOWED_TIMESTAMP_UNITS:
+            raise DataValidationError(
+                "timestamp_unit must be one of: "
+                + ", ".join(sorted(ALLOWED_TIMESTAMP_UNITS))
+            )
+    try:
+        resolved_calendar = resolve_calendar(calendar)
+    except (TypeError, ValueError) as exc:
+        raise DataValidationError(str(exc)) from exc
 
     if data.empty:
         raise DataValidationError("market data is empty")
@@ -81,16 +101,52 @@ def validate_market_data(
         raise DataValidationError(
             f"market data is missing required columns: {', '.join(missing_columns)}"
         )
+    duplicate_columns = [
+        column for column in REQUIRED_COLUMNS if list(data.columns).count(column) > 1
+    ]
+    if duplicate_columns:
+        raise DataValidationError(
+            f"duplicate required column(s) detected: {', '.join(duplicate_columns)}"
+        )
 
     frame = data.loc[:, list(REQUIRED_COLUMNS)].copy()
 
+    raw_timestamps = frame["timestamp"]
+    is_bool_timestamp = pd.api.types.is_bool_dtype(raw_timestamps.dtype) or any(
+        isinstance(value, bool) for value in raw_timestamps
+    )
+    if is_bool_timestamp:
+        raise DataValidationError("timestamp column must not contain boolean values")
+    is_numeric_timestamp = pd.api.types.is_numeric_dtype(raw_timestamps.dtype)
+    if is_numeric_timestamp and timestamp_unit is None:
+        raise DataValidationError(
+            "numeric timestamp columns require an explicit timestamp_unit "
+            "(one of: " + ", ".join(sorted(ALLOWED_TIMESTAMP_UNITS)) + ")"
+        )
+    if timestamp_unit is not None and not is_numeric_timestamp:
+        raise DataValidationError(
+            "timestamp_unit may only be supplied when the timestamp column is numeric"
+        )
+
     try:
-        timestamps = pd.to_datetime(frame["timestamp"], utc=True, errors="raise")
+        if is_numeric_timestamp:
+            timestamps = pd.to_datetime(
+                frame["timestamp"],
+                unit=timestamp_unit,
+                utc=True,
+                errors="raise",
+            )
+        else:
+            timestamps = pd.to_datetime(frame["timestamp"], utc=True, errors="raise")
     except Exception as exc:  # pragma: no cover - exact pandas exception types vary
         raise DataValidationError(f"timestamp column cannot be parsed as datetimes: {exc}") from exc
     if timestamps.isna().any():
         bad_positions = timestamps.index[timestamps.isna()].tolist()
         raise DataValidationError(f"timestamp contains missing/NaT values at rows {bad_positions[:5]}")
+
+    # Python datetimes have microsecond precision; quantize explicitly before
+    # checking uniqueness so timestamp identity is consistent everywhere.
+    timestamps = timestamps.dt.floor("us")
     if timestamps.duplicated().any():
         duplicate_timestamps = timestamps[timestamps.duplicated(keep=False)]
         examples = [ts.isoformat() for ts in duplicate_timestamps.iloc[:5]]
@@ -108,6 +164,11 @@ def validate_market_data(
     frame["timestamp"] = timestamps
 
     for column in NUMERIC_COLUMNS:
+        raw_column = frame[column]
+        if pd.api.types.is_bool_dtype(raw_column.dtype) or any(
+            isinstance(value, bool) for value in raw_column
+        ):
+            raise DataValidationError(f"{column} column must not contain boolean values")
         try:
             values = pd.to_numeric(frame[column], errors="raise").astype(float)
         except Exception as exc:
@@ -164,19 +225,30 @@ def validate_market_data(
         bar_interval_seconds = float(median_delta.total_seconds())
         threshold = median_delta * float(gap_factor)
         for row_index in range(1, len(timestamps)):
-            delta = timestamps.iloc[row_index] - timestamps.iloc[row_index - 1]
-            if delta > threshold:
-                delta_seconds = float(delta.total_seconds())
-                expected = max(1, int(round(delta_seconds / bar_interval_seconds)))
-                gaps.append(
-                    DataGap(
-                        previous_timestamp=_python_datetime(timestamps.iloc[row_index - 1]),
-                        next_timestamp=_python_datetime(timestamps.iloc[row_index]),
-                        delta_seconds=delta_seconds,
-                        expected_interval_seconds=bar_interval_seconds,
-                        missing_intervals=max(1, expected - 1),
-                    )
+            previous_timestamp = timestamps.iloc[row_index - 1]
+            next_timestamp = timestamps.iloc[row_index]
+            delta = next_timestamp - previous_timestamp
+            # Boundary equality must be detected: with gap_factor=2 a single
+            # missing interval has delta == 2 * median_delta.
+            if delta < threshold:
+                continue
+            missing = resolved_calendar.missing_intervals(
+                _python_datetime(previous_timestamp),
+                _python_datetime(next_timestamp),
+                bar_interval_seconds,
+            )
+            if missing <= 0:
+                continue
+            delta_seconds = float(delta.total_seconds())
+            gaps.append(
+                DataGap(
+                    previous_timestamp=_python_datetime(previous_timestamp),
+                    next_timestamp=_python_datetime(next_timestamp),
+                    delta_seconds=delta_seconds,
+                    expected_interval_seconds=bar_interval_seconds,
+                    missing_intervals=missing,
                 )
+            )
 
     if gaps and gap_policy is GapPolicy.RAISE:
         first = gaps[0]

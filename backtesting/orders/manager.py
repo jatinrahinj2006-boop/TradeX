@@ -25,7 +25,9 @@ class OrderManager:
     def __init__(
         self,
         max_open_orders_per_symbol: int = 1,
-        tolerance: float = 1e-9,
+        tolerance: float | None = None,
+        *,
+        quantity_tolerance: float | None = None,
     ) -> None:
         if (
             not isinstance(max_open_orders_per_symbol, int)
@@ -33,10 +35,19 @@ class OrderManager:
             or max_open_orders_per_symbol < 1
         ):
             raise OrderValidationError("max_open_orders_per_symbol must be an integer >= 1")
-        if not math.isfinite(float(tolerance)) or tolerance < 0:
-            raise OrderValidationError("tolerance must be finite and non-negative")
+        if tolerance is not None and quantity_tolerance is not None:
+            raise OrderValidationError(
+                "supply only quantity_tolerance; tolerance is a legacy alias"
+            )
+        effective_tolerance = (
+            quantity_tolerance if quantity_tolerance is not None else tolerance
+        )
+        if effective_tolerance is None:
+            effective_tolerance = 1e-9
+        if not math.isfinite(float(effective_tolerance)) or effective_tolerance < 0:
+            raise OrderValidationError("quantity_tolerance must be finite and non-negative")
         self._max_open_orders_per_symbol = max_open_orders_per_symbol
-        self._tolerance = float(tolerance)
+        self._quantity_tolerance = float(effective_tolerance)
         self._orders: list[Order] = []
         self._next_order_number = 1
 
@@ -143,7 +154,7 @@ class OrderManager:
         if rejection_reason is None and side is OrderSide.SELL:
             if position_quantity <= 0:
                 rejection_reason = "no_open_position_to_sell"
-            elif quantity > position_quantity + self._tolerance:
+            elif quantity > position_quantity + self._quantity_tolerance:
                 rejection_reason = "sell_quantity_exceeds_position"
 
         if rejection_reason is None and self._pending_count(signal.symbol) >= (
@@ -161,6 +172,11 @@ class OrderManager:
                 eligible_bar_index=eligible_bar_index,
                 reason=rejection_reason,
             )
+
+        if side is OrderSide.SELL:
+            # Clip tiny floating-point overshoot inside quantity_tolerance so
+            # the order can never request more shares than are held.
+            quantity = min(quantity, position_quantity)
 
         order = Order(
             order_id=order_id,
@@ -200,7 +216,7 @@ class OrderManager:
             execution.quantity,
             order.quantity,
             rel_tol=0.0,
-            abs_tol=max(self._tolerance, 1e-12),
+            abs_tol=max(self._quantity_tolerance, 1e-12),
         ):
             raise OrderValidationError(
                 "initial engine supports full fills only; "

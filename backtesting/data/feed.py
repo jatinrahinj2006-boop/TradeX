@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from types import MappingProxyType
 from typing import Mapping
 
 import numpy as np
@@ -15,10 +16,13 @@ MARKET_COLUMNS = set(NUMERIC_COLUMNS)
 
 
 class MarketDataView:
-    """A read-only view of market data visible through a specific bar index.
+    """A bounded view of market data visible through a specific bar index.
 
-    Strategies receive this object rather than the full dataset. Any attempt to
-    read beyond ``current_index`` raises :class:`LookAheadError`.
+    Strategies receive this object rather than the full dataset. The view owns
+    isolated, read-only copies of only the visible prefix, so attempted access
+    beyond ``current_index`` raises :class:`LookAheadError` and private-array
+    mutation cannot alter feed storage. In-process Python strategies are still
+    trusted code, not a security sandbox.
     """
 
     __slots__ = ("_symbol", "_arrays", "_timestamps", "_current_index")
@@ -31,8 +35,15 @@ class MarketDataView:
         current_index: int,
     ) -> None:
         self._symbol = symbol
-        self._arrays = arrays
-        self._timestamps = timestamps
+        isolated: dict[str, np.ndarray] = {}
+        for column, values in arrays.items():
+            # Copy first, then make the copy read-only. A numpy view would keep
+            # a ``.base`` reference to the feed's full writable array.
+            copied = np.array(values, dtype=float, copy=True)
+            copied.setflags(write=False)
+            isolated[column] = copied
+        self._arrays = MappingProxyType(isolated)
+        self._timestamps = tuple(timestamps)
         self._current_index = current_index
 
     @property
@@ -149,9 +160,10 @@ class MarketDataFeed:
             raise TypeError("bar index must be an integer")
         if index < 0 or index >= self._length:
             raise IndexError(f"bar index {index} out of range 0..{self._length - 1}")
+        end = index + 1
         return MarketDataView(
             symbol=self._symbol,
-            arrays=self._arrays,
-            timestamps=self._timestamps,
+            arrays={column: values[:end] for column, values in self._arrays.items()},
+            timestamps=self._timestamps[:end],
             current_index=index,
         )

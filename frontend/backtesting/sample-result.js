@@ -1,7 +1,8 @@
 /* Generated from examples.backtesting.run_sma_crossover. Do not edit by hand. */
 window.TRADEX_SAMPLE_RESULT = {
   "assumptions": {
-    "annualization_convention": "volatility/sharpe use sqrt(periods_per_year); CAGR time basis is return_observations / periods_per_year",
+    "annualization_convention": "volatility/sharpe use sqrt(periods_per_year); CAGR time basis is return_observations / periods_per_year; periods_per_year must match the market calendar (for example 252 or 365 for daily stock sessions vs 24/7 crypto, 52 for weekly bars, 98280-525600 for minute bars depending on session convention)",
+    "bar_frequency": null,
     "bar_timestamp_convention": "source_timestamp; eligibility enforced by bar_index",
     "cash_tolerance": 1e-09,
     "commission": {
@@ -20,6 +21,7 @@ window.TRADEX_SAMPLE_RESULT = {
     "gap_policy": "warn",
     "intrabar_paths": false,
     "long_only": true,
+    "market_calendar": "continuous",
     "max_drawdown_sign": "negative_decimal",
     "max_open_orders_per_symbol": 1,
     "order_types": [
@@ -27,6 +29,7 @@ window.TRADEX_SAMPLE_RESULT = {
     ],
     "partial_fills": false,
     "periods_per_year": 252.0,
+    "quantity_tolerance": 1e-09,
     "realized_pnl_convention": "gross P&L uses execution prices (slippage/spread embedded); net P&L subtracts commissions only",
     "risk_free_rate_annual": 0.0,
     "risk_free_rate_convention": "(1 + annual_rate) ** (1 / periods_per_year) - 1",
@@ -244,7 +247,7 @@ window.TRADEX_SAMPLE_RESULT = {
       "symbol": "SYNTHETIC"
     }
   ],
-  "run_id": "bt-5b1b1f2edf1a86a1",
+  "run_id": "bt-442cdaeaa0158784",
   "status": "completed",
   "strategy_id": "sma_crossover",
   "total_fees": 2.0,
