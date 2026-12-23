@@ -160,8 +160,7 @@
       "type": "string"
     },
     "proposal_version": {
-      "minLength": 1,
-      "pattern": "\\S",
+      "const": "v1",
       "title": "Proposal Version",
       "type": "string"
     },

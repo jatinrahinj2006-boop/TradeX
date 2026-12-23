@@ -1,0 +1,72 @@
+{
+  "strategy_id": "43dd7d47-05f4-48d7-8a85-8e63318b75c8",
+  "proposal_version": "v1",
+  "strategy_name": "Synthetic reversal",
+  "hypothesis": {
+    "hypothesis_id": "demo",
+    "title": "Synthetic reversal",
+    "description": "Synthetic example",
+    "instrument_scope": [
+      "DEMO"
+    ],
+    "timeframe": "1d",
+    "proposed_logic": "Test a long entry below 30 RSI points and an exit above 50, with a daily return stop.",
+    "assumptions": [
+      "Evaluate after each completed daily bar."
+    ],
+    "evidence_refs": [
+      "sample"
+    ],
+    "confidence": 0.3
+  },
+  "instrument_scope": [
+    "DEMO"
+  ],
+  "timeframe": "1d",
+  "entry_conditions": {
+    "feature": "RSI",
+    "operator": "LESS_THAN",
+    "value": 30.0
+  },
+  "exit_conditions": {
+    "feature": "RSI",
+    "operator": "GREATER_THAN",
+    "value": 50.0
+  },
+  "parameters": {
+    "feature.RSI.indicator": "RSI_WILDER",
+    "feature.RSI.source": "close",
+    "feature.RSI.lookback_bars": 14.0,
+    "feature.RSI.unit": "points_0_100",
+    "feature.RET.indicator": "SIMPLE_RETURN",
+    "feature.RET.source": "close",
+    "feature.RET.lookback_bars": 1.0,
+    "feature.RET.unit": "fraction"
+  },
+  "position_sizing_assumptions": [
+    "Assume one unit per position."
+  ],
+  "stop_conditions": [
+    {
+      "feature": "RET",
+      "operator": "LESS_THAN_OR_EQUAL",
+      "value": -0.03
+    }
+  ],
+  "risk_controls": [
+    "Allow at most one open position."
+  ],
+  "evidence_refs": [
+    "sample"
+  ],
+  "assumptions": [
+    "Evaluate after each completed daily bar."
+  ],
+  "uncertainty": [
+    "Sensitivity to costs is unknown."
+  ],
+  "warnings": [
+    "Integration fixture with simulated approvals and no empirical evidence."
+  ],
+  "critic_verdict": "APPROVE"
+}

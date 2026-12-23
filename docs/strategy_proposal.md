@@ -1,4 +1,27 @@
-# TradeX research API and proposed v1 handoff
+# TradeX research API and v1 handoff
+
+## Offline integration
+
+Load the [standalone v1 proposal](../examples/strategy_proposal_v1.json)
+directly in adapter tests. The matching [READY envelope](proposal_ready.json)
+shows the review state. Both use simulated approvals for testing.
+
+With src on PYTHONPATH, the AI producer can export a reviewed result without HTTP.
+Here seed, synthesis, critic, risk and outputs come from the same research run.
+Pass the agent outputs as an iterable of AgentOutput objects.
+
+```python
+from tradex_ai.proposals import generate, review_proposal, ready_json
+
+async def export_candidate(seed, synthesis, critic, risk, request, outputs, *, mock):
+    draft = generate(seed, synthesis, critic, risk, request)
+    result = await review_proposal(seed, synthesis, draft, mock=mock, outputs=outputs)
+    return ready_json(result)
+```
+
+Pass the research run's mock setting. ready_json raises ValueError unless both verdicts are APPROVE,
+status is READY, eligibility is true and missing and reasons are empty.
+Use trusted review results only. JSON alone cannot authenticate approval.
 
 Run these commands from the repository root in PowerShell. Keep the first
 terminal running. The development server binds to loopback only.
@@ -72,14 +95,14 @@ return HTTP 500 without provider diagnostics. For example, an unknown run return
 
 ## Proposal contract
 
-The [Step 2 JSON Schema](schemas/StrategyProposal.schema.json) describes the
+The [v1 JSON Schema](schemas/StrategyProposal.schema.json) describes the
 nested proposal. The API envelope carries readiness, missing fields and reasons.
 Only hand off the nested object if status is READY and eligible_for_backtesting
 is true. No submission or backtest occurs here.
 
 | Fields | Interpretation |
 |---|---|
-| strategy_id, proposal_version, strategy_name | New UUID per generation, proposed v1 label and candidate title |
+| strategy_id, proposal_version, strategy_name | New UUID per generation, literal v1 and candidate title |
 | hypothesis | Selected StrategyHypothesis, including original ID and research logic |
 | instrument_scope, timeframe | Instrument list and interval copied from the hypothesis |
 | entry_conditions, exit_conditions | Required comparison or nested AND/OR tree with at least two children per group |
@@ -114,7 +137,34 @@ returns NEEDS_INPUT with final_review in missing. The issued proposal carries
 the final verdict. Any change requires resubmission and a fresh review.
 Eligibility does not certify the evidence or compatibility with an engine.
 
-## Deployment and agreement still needed
+## Versioning and engine responsibilities
+
+Freeze the v1 JSON shape and meanings independently of the HTTP API version.
+Reject unknown versions and extra fields. Coordinate shape or semantic changes
+under a new version such as v2. A new candidate gets a new strategy_id.
+
+For the adapter, use case-sensitive feature IDs and flat parameters named
+`feature.<ID>.indicator`, `feature.<ID>.source`, `feature.<ID>.lookback_bars`
+and `feature.<ID>.unit`. Lookbacks are positive whole numbers of proposal
+timeframe bars (14.0 is valid). Each leaf value uses that feature's unit.
+Supply these keys in ProposalRequest before review. The general research
+schema permits missing metadata. Reject ambiguous or unsupported definitions
+at integration time. Never infer a period from a name.
+
+The fixture defines RSI as Wilder RSI over 14 close changes, seeded with
+simple averages of gains and losses, in points from 0 to 100. RET is
+close divided by the prior close minus one. Its -0.03 threshold means a
+3% daily decline, independent of entry price. Use completed bars only.
+
+Entry, exit and stop trees describe predicates. Sizing assumptions and risk
+controls are descriptive only. Never parse prose into orders. The engine
+independently validates symbols, intervals, feature definitions, warm-up,
+missing data, direction, sizing, controls, timing and stop precedence.
+Require explicit engine configuration for unresolved execution choices
+or decline the proposal. The engine alone simulates orders, fills, fees,
+slippage and positions and calculates P&L, drawdown and all performance metrics.
+
+## Deployment
 
 The in-memory store is scoped to one application process. Restarting loses
 all runs. Use one worker. There is no authentication or automatic expiry.
@@ -123,11 +173,6 @@ authorization, HTTPS, rate and payload limits, retention controls and protected
 logging. Only the explicit process setting TRADEX_LIVE_INFERENCE=1 enables
 live inference for subsequent research requests. Startup performs no inference.
 Never send secrets as research data.
-
-The backtesting team must still agree on version negotiation, symbol and
-timeframe conventions, feature names and lookbacks, units, missing values,
-rule evaluation timing, sizing semantics, control enforcement, stop precedence,
-and acceptance of incomplete research. No performance or protection is implied.
 
 Run the checks with
 

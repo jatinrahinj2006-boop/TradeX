@@ -25,7 +25,7 @@ Condition = Annotated[Rule | RuleGroup, Field(discriminator="operator")]
 
 class StrategyProposal(Contract):
     strategy_id: Text
-    proposal_version: Text
+    proposal_version: Literal["v1"]
     strategy_name: Text
     hypothesis: StrategyHypothesis
     instrument_scope: Scope
