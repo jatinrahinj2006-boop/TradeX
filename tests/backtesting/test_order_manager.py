@@ -110,6 +110,19 @@ def test_invalid_order_quantity_rejected(quantity):
     assert order.rejection_reason == "invalid_order_quantity"
 
 
+def test_non_numeric_order_quantity_is_rejected():
+    manager = OrderManager()
+    order = manager.submit_signal(
+        _signal(SignalAction.BUY, "not-a-number"),  # type: ignore[arg-type]
+        current_bar_index=0,
+        timestamp=TS,
+        portfolio_view=_view(),
+        symbol="TEST",
+    )
+    assert order.status is OrderStatus.REJECTED
+    assert order.rejection_reason == "invalid_order_quantity"
+
+
 def test_sell_default_quantity_closes_long_position():
     manager = OrderManager()
     order = manager.submit_signal(

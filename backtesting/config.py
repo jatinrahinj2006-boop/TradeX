@@ -48,10 +48,20 @@ class CommissionConfig:
             raise ConfigurationError(
                 "commission parameters must be zero when commission.model is 'none'"
             )
-        if normalized == "fixed" and self.fixed_amount == 0.0:
-            raise ConfigurationError("commission.fixed_amount must be positive for 'fixed'")
-        if normalized == "percent" and self.rate == 0.0:
-            raise ConfigurationError("commission.rate must be positive for 'percent'")
+        if normalized == "fixed":
+            if self.fixed_amount == 0.0:
+                raise ConfigurationError("commission.fixed_amount must be positive for 'fixed'")
+            if self.rate != 0.0 or self.minimum != 0.0:
+                raise ConfigurationError(
+                    "commission.rate and commission.minimum must be zero for 'fixed'"
+                )
+        if normalized == "percent":
+            if self.rate == 0.0:
+                raise ConfigurationError("commission.rate must be positive for 'percent'")
+            if self.fixed_amount != 0.0:
+                raise ConfigurationError(
+                    "commission.fixed_amount must be zero for 'percent'"
+                )
 
     def to_dict(self) -> dict[str, Any]:
         return serialize(self)
@@ -121,6 +131,8 @@ class BacktestConfig:
             raise ConfigurationError("risk_free_rate_annual must be finite and greater than -1")
         if not isinstance(self.gap_policy, GapPolicy):
             raise ConfigurationError("gap_policy must be a GapPolicy value")
+        if not isinstance(self.gap_factor, (int, float)) or isinstance(self.gap_factor, bool):
+            raise ConfigurationError("gap_factor must be a number")
         if not math.isfinite(float(self.gap_factor)) or self.gap_factor <= 1.0:
             raise ConfigurationError("gap_factor must be finite and greater than 1")
         if (

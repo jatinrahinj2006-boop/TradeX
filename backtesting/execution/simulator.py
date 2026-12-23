@@ -105,6 +105,9 @@ class ExecutionSimulator:
                 return ExecutionOutcome(rejection_reason="insufficient_position")
             if order.quantity > position_quantity + self._cash_tolerance:
                 return ExecutionOutcome(rejection_reason="insufficient_position")
+            resulting_cash = portfolio_view.cash + notional - commission
+            if resulting_cash < -self._cash_tolerance:
+                return ExecutionOutcome(rejection_reason="insufficient_cash")
         else:  # pragma: no cover - enum guards this
             return ExecutionOutcome(rejection_reason="unsupported_order_side")
 

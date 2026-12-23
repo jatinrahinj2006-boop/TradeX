@@ -178,12 +178,21 @@ class BacktestEngine:
             elif isinstance(emitted, Signal):
                 signal_sequence = (emitted,)
             else:
-                signal_sequence = tuple(emitted)
+                try:
+                    signal_sequence = tuple(emitted)
+                except TypeError as exc:
+                    raise StrategyError(
+                        f"strategy {strategy_id!r} must return Signal, a sequence of Signal, or None"
+                    ) from exc
 
             for signal in signal_sequence:
                 if not isinstance(signal, Signal):
                     raise StrategyError(
                         f"strategy {strategy_id!r} emitted a non-Signal object: {type(signal)!r}"
+                    )
+                if not isinstance(signal.action, SignalAction):
+                    raise StrategyError(
+                        f"strategy emitted invalid signal action: {signal.action!r}"
                     )
                 if signal.symbol != snapshot.symbol:
                     raise StrategyError(
@@ -302,6 +311,14 @@ class BacktestEngine:
             "commission": config.commission.to_dict(),
             "slippage": config.slippage.to_dict(),
             "spread": config.spread.to_dict(),
+            "total_slippage_definition": (
+                "sum(quantity * abs(execution_price - reference_open_price)); "
+                "includes configured slippage and half-spread"
+            ),
+            "realized_pnl_convention": (
+                "gross P&L uses execution prices (slippage/spread embedded); "
+                "net P&L subtracts commissions only"
+            ),
             "gap_policy": config.gap_policy.value,
             "gap_factor": config.gap_factor,
             "max_open_orders_per_symbol": config.max_open_orders_per_symbol,

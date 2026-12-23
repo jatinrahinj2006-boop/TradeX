@@ -213,6 +213,12 @@ class PortfolioAccounting:
                 f"sell quantity {execution.quantity} exceeds position {position.quantity} "
                 f"for execution {execution.execution_id}"
             )
+        resulting_cash = self._cash + execution.quantity * execution.execution_price - execution.commission
+        if resulting_cash < -self._tolerance:
+            raise AccountingError(
+                f"insufficient cash for SELL execution {execution.execution_id}: "
+                f"resulting_cash={resulting_cash}"
+            )
 
         closing_quantity = execution.quantity
         fraction = (

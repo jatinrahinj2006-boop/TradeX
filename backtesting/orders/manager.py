@@ -100,6 +100,8 @@ class OrderManager:
         whose close produced the signal.
         """
 
+        if not isinstance(signal.action, SignalAction):
+            raise OrderValidationError(f"unsupported signal action: {signal.action!r}")
         if signal.action is SignalAction.HOLD:
             return None
         if symbol is not None and signal.symbol != symbol:
@@ -128,7 +130,11 @@ class OrderManager:
                 quantity = 0.0
                 rejection_reason = "missing_buy_quantity"
         else:
-            quantity = float(signal.quantity)
+            try:
+                quantity = float(signal.quantity)
+            except (TypeError, ValueError):
+                quantity = 0.0
+                rejection_reason = "invalid_order_quantity"
 
         if rejection_reason is None:
             if not math.isfinite(quantity) or quantity <= 0:
