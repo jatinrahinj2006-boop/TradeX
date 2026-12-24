@@ -7,26 +7,23 @@ from uuid import UUID
 
 import psycopg
 
+from app.data.acquisition import DataAcquisitionError
 from app.data.providers.sample import build_sample_registry
 from app.repositories import research_repository as runs, research_snapshot_repository as snapshots
 from app.schemas.research import ResearchRunCreate
 from app.schemas.research_snapshot import ResearchSnapshotNotFound
-from app.services.research_data_service import prepare_research_data, recover_research_data
-from app.workflows.state_machine import RunStatus as S
+from app.services.research_data_orchestrator import collect_and_prepare_research_data
+from app.services.research_data_service import recover_research_data
+from app.workflows.state_machine import InvalidTransition, RunStatus as S
 from tests.postgres_support import isolated_connection
-from tests.test_quality_service import NAMES, scope
-from tests.test_sample_providers import ACCOUNT, ASSETS, PROVIDERS, records, window
+from tests.test_acquisition import sample_request
+from tests.test_sample_providers import ASSETS
 
 
 def prepare_sample(connection, run_id, version=1):
-    bars, news, macro, portfolio = records(build_sample_registry())
-    request = scope(window=window(), instruments=ASSETS, timeframe="1d",
-                    indicators=["SAMPLE_RATE", "SAMPLE_INFLATION"], portfolio_reference=ACCOUNT,
-                    **{name+"_source_id": cls.source_id for name, cls in zip(NAMES, PROVIDERS)})
     with patch.object(snapshots, "get_connection", side_effect=lambda: nullcontext(connection)):
-        return prepare_research_data(
-            run_id, request, expected_context_version=version, market_records=bars,
-            news_records=news, macro_records=macro, portfolio_records=portfolio,
+        return collect_and_prepare_research_data(
+            run_id, sample_request(), expected_context_version=version, registry=build_sample_registry(),
         )
 
 
@@ -52,6 +49,32 @@ class SnapshotPostgresTests(unittest.TestCase):
         result = prepare_sample(self.conn, self.key)
         self.assertEqual(runs.get(self.key).status, S.RESEARCHING)
         self.assertEqual(recover_research_data(self.key, expected_context_version=1), result)
+
+    def test_created_to_researching_and_recovery(self):
+        run = runs.create(ResearchRunCreate(objective="New run", universe=list(ASSETS), timeframe="1d"))
+        prepared = prepare_sample(self.conn, run.run_id)
+        with self.assertRaises(InvalidTransition):
+            prepare_sample(self.conn, run.run_id)
+        self.assertEqual(recover_research_data(run.run_id, expected_context_version=1), prepared)
+
+    def test_failed_attempts_leave_no_snapshot_then_retry(self):
+        registry = build_sample_registry()
+        with self.assertRaises(DataAcquisitionError):
+            collect_and_prepare_research_data(
+                self.key, sample_request(portfolio_reference="UNKNOWN"),
+                expected_context_version=1, registry=registry,
+            )
+        result = collect_and_prepare_research_data(
+            self.key, sample_request(indicators=["MISSING"]), expected_context_version=1,
+            registry=registry,
+        )
+        self.assertIsNone(result.context)
+        self.assertEqual(runs.get(self.key), self.run)
+        count = self.conn.execute(
+            "SELECT count(*) FROM public.research_context_snapshots WHERE run_id = %s", (self.key,)
+        ).fetchone()
+        self.assertEqual(count, (0,))
+        self.assertIsNotNone(prepare_sample(self.conn, self.key).context)
 
     def test_duplicate_insert_rolls_back_transition(self):
         self.conn.execute(

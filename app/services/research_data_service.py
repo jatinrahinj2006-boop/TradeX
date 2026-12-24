@@ -31,8 +31,9 @@ class ResearchPreparationResult:
 
 def _validate_research_scope(
     run: ResearchRun, request: DataQualityRequest, expected_context_version: int,
+    *, allow_created: bool = False,
 ) -> DataQualityRequest:
-    if run.status != RunStatus.COLLECTING:
+    if run.status != RunStatus.COLLECTING and not (allow_created and run.status == RunStatus.CREATED):
         raise InvalidTransition("Research preparation requires a collecting run")
     if type(expected_context_version) is not int or expected_context_version < 1:
         raise ValueError("Expected context version must be a positive integer")
@@ -62,6 +63,23 @@ def prepare_research_data(
     """Evaluate supplied observations between two independent repository calls."""
     run = research_service.get_run(run_id)
     request = _validate_research_scope(run, request, expected_context_version)
+    return _prepare_collecting_run(
+        run, request, market_records=market_records, news_records=news_records,
+        macro_records=macro_records, portfolio_records=portfolio_records, expected_bars=expected_bars,
+    )
+
+
+def _prepare_collecting_run(
+    run: ResearchRun,
+    request: DataQualityRequest,
+    *,
+    market_records: Iterable[MarketBar | RawRecord],
+    news_records: Iterable[NewsEvent | RawRecord],
+    macro_records: Iterable[MacroObservation | RawRecord],
+    portfolio_records: Iterable[PortfolioSnapshot | RawRecord],
+    expected_bars: Iterable[ExpectedBar | RawRecord] | None,
+) -> ResearchPreparationResult:
+    """Finalize against the original validated collecting run without a new read."""
     quality = quality_service.evaluate_data_quality(
         request, market_records=market_records, news_records=news_records,
         macro_records=macro_records, portfolio_records=portfolio_records,

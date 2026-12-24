@@ -1,6 +1,6 @@
 # TradeX backend
 
-Phase 2 adds research run management to the FastAPI foundation. No research agents, trading engine or
+TradeX manages research runs and prepares historical research contexts from synthetic data. No research agents, trading engine or
 broker integration are included.
 
 ## Local setup
@@ -158,3 +158,41 @@ forced rollback and check cleanup from an independent connection. They do
 not create tables, commit fixtures, or prove cross-session committed visibility,
 restart durability, or concurrent writer behavior. Leave TRADEX_TEST_POSTGRES
 unset for offline discovery.
+
+
+## Research data acquisition and orchestration (Phase 3C.9)
+
+Call `collect_and_prepare_research_data` in `app.services.research_data_orchestrator`
+with an existing run ID, a DataQualityRequest, the expected context version,
+an explicit ProviderRegistry and optionally expected bars. Callers can choose
+`build_sample_registry()` for the four offline SAMPLE providers. No connector
+is selected automatically. Creating a run through HTTP still starts no work.
+
+The orchestrator checks the run scope, version and optional schedule before
+moving CREATED to COLLECTING. An explicit retry can begin in COLLECTING.
+The acquisition service resolves all four category/source pairs before fetching
+each once with the same historical window. It expects tuples for market,
+news and macro and one portfolio snapshot. Provider exceptions and malformed
+responses abort acquisition. A successful empty news tuple is valid.
+Quality counts cover only observations returned by providers.
+
+The original collecting run is used for quality evaluation and atomic snapshot
+persistence. No transaction spans provider calls in application use. A provider
+failure raises DataAcquisitionError for expected lookup, runtime, validation
+or I/O failures. A quality failure returns diagnostics with no context.
+Neither finalizes the run. Retry explicitly with the request and version.
+Concurrent attempts can fetch twice across workers, but only one guarded
+transition can succeed. After a conflict or uncertain commit, check the run.
+For RESEARCHING call `recover_research_data` with the exact version. It does
+not fetch provider data. Use the existing explicit revision transition before
+collecting a new revision.
+
+Run `python -m unittest tests.test_acquisition tests.test_research_data_orchestrator -v`
+for offline acquisition, preparation and simulated contention checks. The
+separate opt-in snapshot suite exercises the orchestrator with forced rollback.
+
+### Roadmap
+
+The current workflow ends at a validated, persisted research context.
+Future research agents can consume that context before synthesis, ranking
+and strategy validation. These stages remain outside collection.
