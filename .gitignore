@@ -34,9 +34,14 @@ backups/
 *.dump.gz
 *.pgpass
 
-# Local / OS / editors
+# Local / OS / editors / deploy
 /VantaForge/
+.vercel/
 .DS_Store
 .idea/
 .vscode/
 *.swp
+
+# Documentation (ignore markdown files except README.md)
+*.md
+!README.md
