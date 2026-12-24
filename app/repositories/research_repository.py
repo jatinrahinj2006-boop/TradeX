@@ -16,13 +16,17 @@ class ResearchConflict(Exception):
     """The expected state or context version is no longer current."""
 
 
+def _on_connection(connection: psycopg.Connection, sql: str, params: tuple) -> ResearchRun | None:
+    with connection.cursor(row_factory=dict_row) as cursor:
+        cursor.execute(sql, params)
+        row = cursor.fetchone()
+        return ResearchRun.model_validate(row) if row is not None else None
+
+
 def _query(sql: str, params: tuple) -> ResearchRun | None:
     try:
         with get_connection() as connection:
-            with connection.cursor(row_factory=dict_row) as cursor:
-                cursor.execute(sql, params)
-                row = cursor.fetchone()
-                return ResearchRun.model_validate(row) if row is not None else None
+            return _on_connection(connection, sql, params)
     except psycopg.errors.UniqueViolation:
         raise ResearchConflict() from None
     except (ConfigurationError, psycopg.OperationalError, psycopg.InterfaceError):
@@ -45,17 +49,20 @@ def get(run_id: UUID) -> ResearchRun | None:
     return _query(f"SELECT {_COLUMNS} FROM public.research_runs WHERE run_id = %s", (run_id,))
 
 
-def transition(run: ResearchRun, target: RunStatus) -> ResearchRun:
+def transition(
+    run: ResearchRun, target: RunStatus, *, connection: psycopg.Connection | None = None,
+) -> ResearchRun:
+    """An injected connection belongs to the caller's transaction."""
     validate_transition(run.status, target)
     # Match both fields so a stale worker cannot overwrite a later revision.
-    updated = _query(
-        f"""UPDATE public.research_runs
+    sql = f"""UPDATE public.research_runs
             SET status = %s, context_version = context_version + %s
             WHERE run_id = %s AND status = %s AND context_version = %s
-            RETURNING {_COLUMNS}""",
-        (target.value, int(run.status == RunStatus.REVISE), run.run_id,
-         run.status.value, run.context_version),
-    )
+            RETURNING {_COLUMNS}"""
+    params = (target.value, int(run.status == RunStatus.REVISE), run.run_id,
+              run.status.value, run.context_version)
+    updated = (_query(sql, params) if connection is None
+               else _on_connection(connection, sql, params))
     if updated is None:
         raise ResearchConflict()
     return updated

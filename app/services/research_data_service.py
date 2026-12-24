@@ -1,4 +1,4 @@
-"""Bind validated observations to a collecting research run, in memory only."""
+"""Bind validated observations to a collecting research run, with atomic persistence."""
 from collections.abc import Iterable
 from dataclasses import dataclass
 from uuid import UUID
@@ -6,7 +6,7 @@ from uuid import UUID
 from app.data import quality_service
 from app.data.coverage import ExpectedBar
 from app.data.normalization import RawRecord
-from app.repositories import research_repository
+from app.repositories import research_repository, research_snapshot_repository
 from app.schemas.macro import MacroObservation
 from app.schemas.market import MarketBar
 from app.schemas.news import NewsEvent
@@ -14,6 +14,9 @@ from app.schemas.portfolio import PortfolioSnapshot
 from app.schemas.quality_service import DataQualityRequest
 from app.schemas.research import ResearchRun
 from app.schemas.research_data import ResearchDataContext
+from app.schemas.research_snapshot import (
+    ResearchSnapshotInvalid, build_research_snapshot, deserialize_snapshot,
+)
 from app.services import research_service
 from app.workflows.state_machine import InvalidTransition, RunStatus
 
@@ -76,5 +79,21 @@ def prepare_research_data(
         objective=run.objective, bundle=bundle,
     )
     # The repository compares this original status and version atomically.
-    research_repository.transition(run, RunStatus.RESEARCHING)
+    snapshot = build_research_snapshot(context, quality)
+    research_snapshot_repository.save_and_transition(run, snapshot)
     return ResearchPreparationResult(run.run_id, run.context_version, quality, context)
+
+
+def recover_research_data(
+    run_id: UUID, *, expected_context_version: int,
+) -> ResearchPreparationResult:
+    """Read only the committed active version without acquiring or selecting data."""
+    stored = research_snapshot_repository.get_snapshot(run_id, expected_context_version)
+    snapshot = deserialize_snapshot(
+        stored.payload, stored.payload_sha256, schema_version=stored.schema_version,
+    )
+    run = stored.run
+    context = snapshot.context
+    if not snapshot.matches_run(run):
+        raise ResearchSnapshotInvalid("Snapshot differs from current research run")
+    return ResearchPreparationResult(run.run_id, run.context_version, snapshot.quality, context)

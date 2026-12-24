@@ -12,7 +12,7 @@ from pydantic import ValidationError
 from app.data import quality_service as quality
 from app.data.providers.sample import build_sample_registry
 from app.db.connection import DatabaseUnavailable
-from app.repositories import research_repository as repo
+from app.repositories import research_repository as repo, research_snapshot_repository as snapshots
 from app.schemas.quality import QualityStatus
 from app.schemas.research import ResearchRun
 from app.schemas.research_data import ResearchDataContext
@@ -33,9 +33,8 @@ class PreparationTests(unittest.TestCase):
             timeframe="1h", started_at=LATER, status=S.COLLECTING, context_version=VERSION,
         )
         self.get = self.enterContext(patch.object(repo, "get", return_value=self.run_row))
-        self.transition = self.enterContext(patch.object(repo, "transition", wraps=repo.transition))
-        self.query = self.enterContext(patch.object(repo, "_query", return_value=self.run_row.model_copy(
-            update={"status": S.RESEARCHING})))
+        self.transition = self.enterContext(patch.object(snapshots, "save_and_transition"))
+        self.generic = self.enterContext(patch.object(repo, "transition"))
         self.evaluate = self.enterContext(patch.object(
             quality, "evaluate_data_quality", wraps=quality.evaluate_data_quality))
         self.gate = self.enterContext(patch.object(
@@ -101,9 +100,9 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual((context.run_id, context.context_version), (RUN_ID, VERSION))
         self.assertEqual(context.objective, self.run_row.objective)
         self.assertIs(context.bundle, result.quality.bundle)
-        self.transition.assert_called_once_with(self.run_row, S.RESEARCHING)
+        self.transition.assert_called_once()
         self.assertIs(self.transition.call_args.args[0], self.run_row)
-        self.assertEqual(self.query.call_args.args[1], ("RESEARCHING", 0, RUN_ID, "COLLECTING", VERSION))
+        self.assertIs(self.transition.call_args.args[1].context, context)
 
     def test_gate_precedes_transition(self):
         sequence = []
@@ -236,24 +235,25 @@ class PreparationTests(unittest.TestCase):
         with self.assertRaises(InvalidTransition):
             research_service.transition_run(RUN_ID, S.RESEARCHING)
         self.transition.assert_not_called()
+        self.generic.assert_not_called()
 
     def test_generic_other_transition(self):
         self.run_row.status = S.CREATED
-        self.query.return_value = self.run_row.model_copy(update={"status": S.COLLECTING})
+        self.generic.return_value = self.run_row.model_copy(update={"status": S.COLLECTING})
         result = research_service.transition_run(RUN_ID, S.COLLECTING)
         self.assertEqual(result.status, S.COLLECTING)
-        self.transition.assert_called_once_with(self.run_row, S.COLLECTING)
+        self.generic.assert_called_once_with(self.run_row, S.COLLECTING)
 
     def test_concurrent_change(self):
-        self.query.return_value = None
+        self.transition.side_effect = repo.ResearchConflict()
         with self.assertRaises(repo.ResearchConflict):
             self.prepare()
         self.get.assert_called_once_with(RUN_ID)
         self.gate.assert_called_once()
-        self.transition.assert_called_once_with(self.run_row, S.RESEARCHING)
+        self.transition.assert_called_once()
 
     def test_database_failure_propagates(self):
-        self.query.side_effect = DatabaseUnavailable()
+        self.transition.side_effect = DatabaseUnavailable()
         with self.assertRaises(DatabaseUnavailable):
             self.prepare()
         self.get.assert_called_once_with(RUN_ID)
@@ -281,4 +281,4 @@ class PreparationTests(unittest.TestCase):
             rows = getattr(result.context.bundle, name)
             self.assertTrue(rows)
             self.assertTrue(all(row.source_id == provider.source_id for row in rows))
-        self.transition.assert_called_once_with(self.run_row, S.RESEARCHING)
+        self.transition.assert_called_once()

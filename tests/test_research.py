@@ -131,7 +131,9 @@ class PostgreSQLTests(unittest.TestCase):
                         service.transition_run(run_id, S.COLLECTING)
                         with self.assertRaises(repo.ResearchConflict):
                             repo.transition(original, S.STOPPED)
-                        for target in (S.RESEARCHING, S.SYNTHESISING, S.REVISE, S.COLLECTING):
+                        from tests.test_research_snapshot_postgres import prepare_sample
+                        prepare_sample(connection, run_id)
+                        for target in (S.SYNTHESISING, S.REVISE, S.COLLECTING):
                             service.transition_run(run_id, target)
                         self.assertEqual(service.get_run(run_id).context_version, 2)
         with isolated_connection(read_only=True) as verifier:

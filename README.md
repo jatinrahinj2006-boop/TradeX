@@ -104,3 +104,57 @@ database and separate test credentials. See [isolated test setup](TEST_DATABASE.
 for the manual pgAdmin steps, SQL, configuration and offline checks. The
 test checks both connection identities, forces rollback, and verifies the
 two generated IDs are absent using a second read-only connection.
+
+
+## Research context snapshots (Phase 3C.8)
+
+### Manual installation
+
+Apply [migration 001](app/db/migrations/001_research_context_snapshots.sql)
+once per database, after creating public.research_runs and before using
+research preparation. Startup does not apply migrations or backfill runs.
+
+1. Provision the isolated database following [TEST_DATABASE.md](TEST_DATABASE.md).
+   In pgAdmin, open Query Tool for tradex_test as the schema owner. Verify
+   the selected database and existing parent table with
+   `SELECT current_database(), to_regclass('public.research_runs');`.
+2. Open the migration SQL file in that Query Tool, execute it and commit
+   if auto-commit is off. Stop on any error. If a table already exists,
+   inspect its definition before proceeding.
+3. In tradex_test only, grant the existing isolated role access.
+
+   ```sql
+   GRANT SELECT, INSERT ON public.research_context_snapshots TO tradex_test_runner;
+   ```
+
+4. For an approved application deployment, repeat the database and parent
+   table checks on the intended target, apply the same migration as owner,
+   and grant SELECT and INSERT to the configured application role. Keep
+   ownership and UPDATE/DELETE privileges separate from runtime access.
+   Treat snapshot contents as sensitive portfolio data.
+
+### Persistence and recovery
+
+Successful preparation writes a canonical UTF-8 JSON snapshot and transitions
+the original COLLECTING run to RESEARCHING in one transaction. The primary key
+is (run_id, context_version). Duplicate writes conflict. Earlier versions
+remain stored. SHA-256 detects accidental corruption. Anyone able to replace
+both payload and checksum could forge a new pair.
+
+Use `recover_research_data(run_id, expected_context_version=version)` from
+`app.services.research_data_service` for an active RESEARCHING run. It reads
+the exact version, checks integrity and restores the context and diagnostics
+without provider access. Recheck the version before subsequent writes.
+Legacy runs without snapshots raise ResearchSnapshotNotFound. Never substitute
+fresh data. After an uncertain commit, inspect the run and attempt exact
+recovery before retrying preparation.
+
+### PostgreSQL verification
+
+With the migrated isolated database and explicit opt-in described in
+TEST_DATABASE.md, run `python -m unittest tests.test_research_snapshot_postgres tests.test_research -v`.
+The tests inspect the installed migration, use nested savepoints inside
+forced rollback and check cleanup from an independent connection. They do
+not create tables, commit fixtures, or prove cross-session committed visibility,
+restart durability, or concurrent writer behavior. Leave TRADEX_TEST_POSTGRES
+unset for offline discovery.
