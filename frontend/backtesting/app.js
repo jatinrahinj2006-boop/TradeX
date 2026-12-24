@@ -1592,8 +1592,175 @@
     });
   }
 
+  const API_STORAGE_KEY = "tradex_api_base_url";
+
+  function readStoredApiBaseUrl() {
+    if (typeof window.TRADEX_API_BASE_URL === "string" && window.TRADEX_API_BASE_URL.trim()) {
+      return window.TRADEX_API_BASE_URL.trim().replace(/\/+$/, "");
+    }
+    try {
+      const saved = window.localStorage && window.localStorage.getItem(API_STORAGE_KEY);
+      return saved ? saved.trim().replace(/\/+$/, "") : "";
+    } catch (_err) {
+      return "";
+    }
+  }
+
+  function getApiBaseUrl() {
+    const input = $("api-base-url");
+    if (input && typeof input.value === "string") {
+      return input.value.trim().replace(/\/+$/, "");
+    }
+    return readStoredApiBaseUrl();
+  }
+
+  function setApiBaseUrl(url) {
+    const normalized = typeof url === "string" ? url.trim().replace(/\/+$/, "") : "";
+    const input = $("api-base-url");
+    if (input) input.value = normalized;
+    try {
+      if (window.localStorage) {
+        if (normalized) {
+          window.localStorage.setItem(API_STORAGE_KEY, normalized);
+        } else {
+          window.localStorage.removeItem(API_STORAGE_KEY);
+        }
+      }
+    } catch (_err) {
+      // Ignore storage errors in restricted browsing modes.
+    }
+    return normalized;
+  }
+
+  function setApiStatus(message, tone) {
+    const elStatus = $("api-status-message");
+    if (!elStatus) return;
+    elStatus.textContent = message;
+    elStatus.className = "api-status-message" + (tone ? " api-status-" + tone : "");
+  }
+
+  function apiUrl(path) {
+    const base = getApiBaseUrl();
+    return base ? base + path : path;
+  }
+
+  async function checkApi() {
+    setApiStatus("Checking backend API health…", "loading");
+    try {
+      const response = await fetch(apiUrl("/health"), {
+        method: "GET",
+        headers: { Accept: "application/json" },
+      });
+      if (!response.ok) {
+        throw new Error("Health check returned status " + response.status);
+      }
+      const data = await response.json();
+      setApiStatus(
+        "Connected — status: " + (data && data.status ? data.status : "ok") + " (Paper mode; Risk Gate not implemented).",
+        "success"
+      );
+      return data;
+    } catch (error) {
+      setApiStatus(
+        "API unavailable: " + (error && error.message ? error.message : String(error)) + " — Sample and JSON upload remain available.",
+        "error"
+      );
+      throw error;
+    }
+  }
+
+  async function runBacktestViaApi(requestPayload) {
+    setApiStatus("Submitting READY proposal backtest to backend engine…", "loading");
+    try {
+      const response = await fetch(apiUrl("/api/v1/backtests/run-proposal"), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(requestPayload),
+      });
+      const data = await response.json().catch(function () {
+        return {};
+      });
+      if (!response.ok) {
+        const detail = data && data.detail ? String(data.detail) : "Request failed with status " + response.status;
+        throw new Error(detail);
+      }
+      if (!data || !data.result) {
+        throw new Error("Backend response did not include a serialized result payload.");
+      }
+      state.agentContext = data.provenance || null;
+      state.riskGate = data.risk_gate || {
+        status: "not_implemented",
+        verdict: null,
+        note: "Risk Gate is not implemented in this MVP.",
+      };
+      loadResult(data.result, "loaded");
+      setApiStatus(
+        "Backtest complete — paper mode (" +
+          (data.trading_mode || "PAPER") +
+          "). Risk Gate: not implemented.",
+        "success"
+      );
+      return data;
+    } catch (error) {
+      const message = error && error.message ? error.message : String(error);
+      setApiStatus("Backtest request failed: " + message, "error");
+      showError("API backtest failed: " + message);
+      throw error;
+    }
+  }
+
+  function setupApiControls() {
+    const input = $("api-base-url");
+    if (input) {
+      input.value = readStoredApiBaseUrl();
+      input.addEventListener("change", function () {
+        setApiBaseUrl(input.value);
+      });
+    }
+    const checkBtn = $("api-check-btn");
+    if (checkBtn) {
+      checkBtn.addEventListener("click", function () {
+        checkApi().catch(function () {
+          // Error state already rendered in #api-status-message.
+        });
+      });
+    }
+    const proposalInput = $("api-proposal-input");
+    if (proposalInput) {
+      proposalInput.addEventListener("change", function () {
+        const file = proposalInput.files && proposalInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            runBacktestViaApi(parsed).catch(function () {
+              // Error state already rendered.
+            });
+          } catch (error) {
+            setApiStatus(
+              "Could not parse " + file.name + ": " + (error && error.message ? error.message : String(error)),
+              "error"
+            );
+          } finally {
+            proposalInput.value = "";
+          }
+        };
+        reader.onerror = function () {
+          setApiStatus("Could not read " + file.name + ".", "error");
+          proposalInput.value = "";
+        };
+        reader.readAsText(file);
+      });
+    }
+  }
+
   function init() {
     setupFileInput();
+    setupApiControls();
     $("reset-sample").addEventListener("click", resetSample);
     if (window.TRADEX_SAMPLE_RESULT) {
       loadResult(window.TRADEX_SAMPLE_RESULT, "sample");
@@ -1617,6 +1784,10 @@
         state.agentContext = payload === undefined ? null : payload;
         renderRiskGateAndAgent();
       },
+      getApiBaseUrl: getApiBaseUrl,
+      setApiBaseUrl: setApiBaseUrl,
+      checkApi: checkApi,
+      runBacktestViaApi: runBacktestViaApi,
     };
   }
 

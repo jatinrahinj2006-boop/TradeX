@@ -124,3 +124,20 @@ def validate_trading_settings() -> None:
     mode = os.getenv("TRADING_MODE", "PAPER").strip().upper()
     if enabled not in {"false", "0", "no", "off"} or mode != "PAPER":
         raise ConfigurationError("Only paper mode with live trading disabled is supported")
+
+
+def get_cors_origins() -> list[str]:
+    """Return explicit CORS allowed origins from CORS_ALLOWED_ORIGINS.
+
+    Comma-separated list of origins (e.g. ``https://app.example.com,http://localhost:8000``).
+    Empty by default so cross-origin browser access is opt-in and never wildcarded.
+    """
+    raw = os.getenv("CORS_ALLOWED_ORIGINS", "")
+    origins: list[str] = []
+    for item in raw.split(","):
+        origin = item.strip().rstrip("/")
+        if origin == "*":
+            raise ConfigurationError("CORS_ALLOWED_ORIGINS must not contain wildcard '*'")
+        if origin and origin not in origins:
+            origins.append(origin)
+    return origins

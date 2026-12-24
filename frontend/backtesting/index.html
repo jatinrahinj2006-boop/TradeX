@@ -114,6 +114,37 @@
 
         <div id="error-banner" class="banner banner-error" role="alert" hidden></div>
 
+        <section class="api-panel intro-item" aria-label="Backend API connection">
+          <details id="api-connection-details">
+            <summary class="api-panel-summary">Backend API Connection (Optional — Paper Mode Only)</summary>
+            <div class="api-panel-body">
+              <div class="api-controls">
+                <label class="api-field">
+                  <span class="api-field-label">Backend API Base URL</span>
+                  <input
+                    id="api-base-url"
+                    class="api-input"
+                    type="text"
+                    placeholder="Enter backend origin (leave blank for same origin)"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                </label>
+                <button id="api-check-btn" class="button button-secondary" type="button">
+                  <span>Check API</span>
+                </button>
+                <label class="button button-secondary file-button">
+                  <span>Run Proposal Request JSON</span>
+                  <input id="api-proposal-input" type="file" accept="application/json,.json" />
+                </label>
+              </div>
+              <p id="api-status-message" class="api-status-message" role="status" aria-live="polite">
+                Offline fallback active. Configure a backend URL to check API health or submit a READY proposal backtest request.
+              </p>
+            </div>
+          </details>
+        </section>
+
         <!-- Headline Primary Metrics (populated directly from BacktestResult) -->
         <section id="metric-grid" class="metric-grid intro-item" aria-label="Key performance metrics"></section>
 

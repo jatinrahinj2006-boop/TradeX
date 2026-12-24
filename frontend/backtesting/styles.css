@@ -1566,3 +1566,78 @@ input {
     scroll-behavior: auto !important;
   }
 }
+
+/* Minimal Backend API Connection panel (MVP integration) */
+.api-panel {
+  margin-bottom: 16px;
+  border: 1px solid var(--border, #2a313c);
+  border-radius: 10px;
+  background: var(--surface, #141922);
+}
+
+.api-panel-summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-muted, #9aa4b2);
+  list-style: none;
+}
+
+.api-panel-summary::-webkit-details-marker {
+  display: none;
+}
+
+.api-panel-body {
+  padding: 0 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.api-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.api-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 260px;
+}
+
+.api-field-label {
+  font-size: 0.75rem;
+  color: var(--text-muted, #9aa4b2);
+}
+
+.api-input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border, #2a313c);
+  background: var(--bg, #0d1117);
+  color: var(--text, #e6edf3);
+  font-size: 0.85rem;
+}
+
+.api-status-message {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted, #9aa4b2);
+}
+
+.api-status-loading {
+  color: #e3b341;
+}
+
+.api-status-success {
+  color: #3fb950;
+}
+
+.api-status-error {
+  color: #f85149;
+}
