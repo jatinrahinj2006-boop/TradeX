@@ -1,0 +1,58 @@
+[
+  {
+    "source_reference": "sample:macro:SAMPLE_RATE:2024-12:r1",
+    "data_mode": "SAMPLE",
+    "available_at": "2025-01-09T08:31:00Z",
+    "ingested_at": "2025-01-09T08:31:00Z",
+    "indicator_code": "SAMPLE_RATE",
+    "region": "SAMPLE",
+    "reference_period_start": "2024-12-01",
+    "reference_period_end": "2024-12-31",
+    "value": "4.25",
+    "unit": "percent",
+    "revision_number": 1,
+    "released_at": "2025-01-09T08:30:00Z"
+  },
+  {
+    "source_reference": "sample:macro:SAMPLE_INFLATION:2024-12:r1",
+    "data_mode": "SAMPLE",
+    "available_at": "2025-01-10T08:31:00Z",
+    "ingested_at": "2025-01-10T08:31:00Z",
+    "indicator_code": "SAMPLE_INFLATION",
+    "region": "SAMPLE",
+    "reference_period_start": "2024-12-01",
+    "reference_period_end": "2024-12-31",
+    "value": "3.10",
+    "unit": "percent",
+    "revision_number": 1,
+    "released_at": "2025-01-10T08:30:00Z"
+  },
+  {
+    "source_reference": "sample:macro:SAMPLE_INFLATION:2024-12:r2",
+    "data_mode": "SAMPLE",
+    "available_at": "2025-02-10T08:31:00Z",
+    "ingested_at": "2025-02-10T08:31:00Z",
+    "indicator_code": "SAMPLE_INFLATION",
+    "region": "SAMPLE",
+    "reference_period_start": "2024-12-01",
+    "reference_period_end": "2024-12-31",
+    "value": "3.30",
+    "unit": "percent",
+    "revision_number": 2,
+    "released_at": "2025-02-10T08:30:00Z"
+  },
+  {
+    "source_reference": "sample:macro:SAMPLE_INFLATION:2024-12:r3",
+    "data_mode": "SAMPLE",
+    "available_at": "2025-03-10T08:31:00Z",
+    "ingested_at": "2025-03-10T08:31:00Z",
+    "indicator_code": "SAMPLE_INFLATION",
+    "region": "SAMPLE",
+    "reference_period_start": "2024-12-01",
+    "reference_period_end": "2024-12-31",
+    "value": "3.20",
+    "unit": "percent",
+    "revision_number": 3,
+    "released_at": "2025-03-10T08:30:00Z"
+  }
+]
