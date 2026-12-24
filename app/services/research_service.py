@@ -2,7 +2,7 @@ from uuid import UUID
 
 from app.repositories import research_repository
 from app.schemas.research import ResearchRun, ResearchRunCreate
-from app.workflows.state_machine import RunStatus
+from app.workflows.state_machine import InvalidTransition, RunStatus
 
 
 class RunNotFound(Exception):
@@ -22,4 +22,6 @@ def get_run(run_id: UUID) -> ResearchRun:
 
 def transition_run(run_id: UUID, target: RunStatus) -> ResearchRun:
     """Internal only. No workflow execution or public transition endpoint."""
+    if target == RunStatus.RESEARCHING:
+        raise InvalidTransition("Use prepare_research_data to enter RESEARCHING")
     return research_repository.transition(get_run(run_id), target)
