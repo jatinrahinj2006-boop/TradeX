@@ -8,7 +8,16 @@ class DatabaseUnavailable(Exception):
 
 
 def get_connection() -> psycopg.Connection:
-    return psycopg.connect(**get_database_config(), connect_timeout=5)
+    # One short-lived connection per operation; hosted pooling is provided by
+    # Supabase Supavisor. prepare_threshold=None keeps transaction-mode pooling
+    # (port 6543) safe, where server-side prepared statements are not supported.
+    config = get_database_config()
+    return psycopg.connect(
+        **config,
+        connect_timeout=5,
+        prepare_threshold=None,
+        application_name="tradex-backend",
+    )
 
 
 def check_database() -> str:
