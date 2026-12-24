@@ -1,0 +1,28 @@
+{
+  "objective": "Review synthetic observations",
+  "context_snapshot_id": "sample",
+  "instrument_scope": [
+    "DEMO"
+  ],
+  "timeframe": "1d",
+  "time_cutoff": "2026-01-01T00:00:00Z",
+  "constraints": {
+    "candidate_hypotheses": [
+      {
+        "hypothesis_id": "demo",
+        "title": "Synthetic reversal",
+        "description": "Synthetic example",
+        "instrument_scope": [
+          "DEMO"
+        ],
+        "timeframe": "1d",
+        "proposed_logic": "Review RSI reversal",
+        "assumptions": [],
+        "evidence_refs": [
+          "sample"
+        ],
+        "confidence": 0.3
+      }
+    ]
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "status": "DRAFT",
+  "eligible_for_backtesting": false,
+  "critic_verdict": "REVISE",
+  "reasons": [
+    "Critic requested revision",
+    "Critic review incomplete",
+    "Final critic requested revision"
+  ],
+  "missing": [],
+  "proposal": {
+    "strategy_id": "d36281d8-c9c8-4180-b027-3603beb251ab",
+    "proposal_version": "v1",
+    "strategy_name": "Synthetic reversal",
+    "hypothesis": {
+      "hypothesis_id": "demo",
+      "title": "Synthetic reversal",
+      "description": "Synthetic example",
+      "instrument_scope": [
+        "DEMO"
+      ],
+      "timeframe": "1d",
+      "proposed_logic": "Review RSI reversal",
+      "assumptions": [],
+      "evidence_refs": [
+        "sample"
+      ],
+      "confidence": 0.3
+    },
+    "instrument_scope": [
+      "DEMO"
+    ],
+    "timeframe": "1d",
+    "entry_conditions": {
+      "feature": "RSI",
+      "operator": "LESS_THAN",
+      "value": 30.0
+    },
+    "exit_conditions": {
+      "feature": "RSI",
+      "operator": "GREATER_THAN",
+      "value": 50.0
+    },
+    "parameters": {},
+    "position_sizing_assumptions": [],
+    "stop_conditions": [],
+    "risk_controls": [
+      "Require review of exposure"
+    ],
+    "evidence_refs": [
+      "sample"
+    ],
+    "assumptions": [],
+    "uncertainty": [
+      "No analysis performed"
+    ],
+    "warnings": [
+      "research:HYPOTHESIS: PARTIAL (Offline sample)",
+      "research:HYPOTHESIS: Mock response",
+      "research:HYPOTHESIS: Missing market_data",
+      "research:HYPOTHESIS: No analysis performed",
+      "research:MARKET_REGIME: PARTIAL (Offline sample)",
+      "research:MARKET_REGIME: Mock response",
+      "research:MARKET_REGIME: Missing market_data",
+      "research:MARKET_REGIME: No analysis performed",
+      "research:SIGNAL_DISCOVERY: PARTIAL (Offline sample)",
+      "research:SIGNAL_DISCOVERY: Mock response",
+      "research:SIGNAL_DISCOVERY: Missing market_data",
+      "research:SIGNAL_DISCOVERY: Missing technical_indicators",
+      "research:SIGNAL_DISCOVERY: No analysis performed",
+      "research:RISK_RESEARCH: PARTIAL (Offline sample)",
+      "research:RISK_RESEARCH: Mock response",
+      "research:RISK_RESEARCH: Missing market_data",
+      "research:RISK_RESEARCH: Missing portfolio_information",
+      "research:RISK_RESEARCH: No analysis performed",
+      "research:EVENT_INTERPRETATION: PARTIAL (Offline sample)",
+      "research:EVENT_INTERPRETATION: Mock response",
+      "research:EVENT_INTERPRETATION: Missing news_and_events",
+      "research:EVENT_INTERPRETATION: No analysis performed",
+      "research:STRATEGY_CRITIC: PARTIAL (REVISE)",
+      "research:STRATEGY_CRITIC: Mock response",
+      "research:STRATEGY_CRITIC: Missing research_findings",
+      "research:STRATEGY_CRITIC: No analysis performed",
+      "No explicitly supporting findings",
+      "research:STRATEGY_CRITIC: REVISE",
+      "No risk observations supplied",
+      "Position sizing unspecified",
+      "Critic requested revision",
+      "Critic review incomplete"
+    ],
+    "critic_verdict": "REVISE"
+  }
+}

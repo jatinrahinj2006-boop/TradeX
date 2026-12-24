@@ -1,0 +1,83 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "hypothesis_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Hypothesis Id",
+      "type": "string"
+    },
+    "title": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Title",
+      "type": "string"
+    },
+    "description": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Description",
+      "type": "string"
+    },
+    "instrument_scope": {
+      "items": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Instrument Scope",
+      "type": "array"
+    },
+    "timeframe": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Timeframe",
+      "type": "string"
+    },
+    "proposed_logic": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Proposed Logic",
+      "type": "string"
+    },
+    "assumptions": {
+      "items": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    },
+    "evidence_refs": {
+      "items": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Evidence Refs",
+      "type": "array"
+    },
+    "confidence": {
+      "description": "Model-reported confidence, not a calibrated probability.",
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Confidence",
+      "type": "number"
+    }
+  },
+  "required": [
+    "hypothesis_id",
+    "title",
+    "description",
+    "instrument_scope",
+    "timeframe",
+    "proposed_logic",
+    "assumptions",
+    "evidence_refs",
+    "confidence"
+  ],
+  "title": "StrategyHypothesis",
+  "type": "object"
+}

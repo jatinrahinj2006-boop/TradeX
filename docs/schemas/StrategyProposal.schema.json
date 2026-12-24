@@ -1,0 +1,373 @@
+{
+  "$defs": {
+    "Rule": {
+      "additionalProperties": false,
+      "properties": {
+        "feature": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+          "title": "Feature",
+          "type": "string"
+        },
+        "operator": {
+          "enum": [
+            "LESS_THAN",
+            "LESS_THAN_OR_EQUAL",
+            "GREATER_THAN",
+            "GREATER_THAN_OR_EQUAL",
+            "EQUAL",
+            "NOT_EQUAL"
+          ],
+          "title": "Operator",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "feature",
+        "operator",
+        "value"
+      ],
+      "title": "Rule",
+      "type": "object"
+    },
+    "RuleGroup": {
+      "additionalProperties": false,
+      "properties": {
+        "operator": {
+          "enum": [
+            "AND",
+            "OR"
+          ],
+          "title": "Operator",
+          "type": "string"
+        },
+        "rules": {
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Rule"
+              },
+              {
+                "$ref": "#/$defs/RuleGroup"
+              }
+            ]
+          },
+          "minItems": 2,
+          "title": "Rules",
+          "type": "array"
+        }
+      },
+      "required": [
+        "operator",
+        "rules"
+      ],
+      "title": "RuleGroup",
+      "type": "object"
+    },
+    "StrategyHypothesis": {
+      "additionalProperties": false,
+      "properties": {
+        "hypothesis_id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Hypothesis Id",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Title",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Description",
+          "type": "string"
+        },
+        "instrument_scope": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Instrument Scope",
+          "type": "array"
+        },
+        "timeframe": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Timeframe",
+          "type": "string"
+        },
+        "proposed_logic": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Proposed Logic",
+          "type": "string"
+        },
+        "assumptions": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Assumptions",
+          "type": "array"
+        },
+        "evidence_refs": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "confidence": {
+          "description": "Model-reported confidence, not a calibrated probability.",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        }
+      },
+      "required": [
+        "hypothesis_id",
+        "title",
+        "description",
+        "instrument_scope",
+        "timeframe",
+        "proposed_logic",
+        "assumptions",
+        "evidence_refs",
+        "confidence"
+      ],
+      "title": "StrategyHypothesis",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "strategy_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Strategy Id",
+      "type": "string"
+    },
+    "proposal_version": {
+      "const": "v1",
+      "title": "Proposal Version",
+      "type": "string"
+    },
+    "strategy_name": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Strategy Name",
+      "type": "string"
+    },
+    "hypothesis": {
+      "$ref": "#/$defs/StrategyHypothesis"
+    },
+    "instrument_scope": {
+      "items": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Instrument Scope",
+      "type": "array"
+    },
+    "timeframe": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Timeframe",
+      "type": "string"
+    },
+    "entry_conditions": {
+      "discriminator": {
+        "mapping": {
+          "AND": "#/$defs/RuleGroup",
+          "EQUAL": "#/$defs/Rule",
+          "GREATER_THAN": "#/$defs/Rule",
+          "GREATER_THAN_OR_EQUAL": "#/$defs/Rule",
+          "LESS_THAN": "#/$defs/Rule",
+          "LESS_THAN_OR_EQUAL": "#/$defs/Rule",
+          "NOT_EQUAL": "#/$defs/Rule",
+          "OR": "#/$defs/RuleGroup"
+        },
+        "propertyName": "operator"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Rule"
+        },
+        {
+          "$ref": "#/$defs/RuleGroup"
+        }
+      ],
+      "title": "Entry Conditions"
+    },
+    "exit_conditions": {
+      "discriminator": {
+        "mapping": {
+          "AND": "#/$defs/RuleGroup",
+          "EQUAL": "#/$defs/Rule",
+          "GREATER_THAN": "#/$defs/Rule",
+          "GREATER_THAN_OR_EQUAL": "#/$defs/Rule",
+          "LESS_THAN": "#/$defs/Rule",
+          "LESS_THAN_OR_EQUAL": "#/$defs/Rule",
+          "NOT_EQUAL": "#/$defs/Rule",
+          "OR": "#/$defs/RuleGroup"
+        },
+        "propertyName": "operator"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Rule"
+        },
+        {
+          "$ref": "#/$defs/RuleGroup"
+        }
+      ],
+      "title": "Exit Conditions"
+    },
+    "parameters": {
+      "patternProperties": {
+        "\\S": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "propertyNames": {
+        "minLength": 1
+      },
+      "title": "Parameters",
+      "type": "object"
+    },
+    "position_sizing_assumptions": {
+      "items": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Position Sizing Assumptions",
+      "type": "array"
+    },
+    "stop_conditions": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "AND": "#/$defs/RuleGroup",
+            "EQUAL": "#/$defs/Rule",
+            "GREATER_THAN": "#/$defs/Rule",
+            "GREATER_THAN_OR_EQUAL": "#/$defs/Rule",
+            "LESS_THAN": "#/$defs/Rule",
+            "LESS_THAN_OR_EQUAL": "#/$defs/Rule",
+            "NOT_EQUAL": "#/$defs/Rule",
+            "OR": "#/$defs/RuleGroup"
+          },
+          "propertyName": "operator"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/Rule"
+          },
+          {
+            "$ref": "#/$defs/RuleGroup"
+          }
+        ]
+      },
+      "title": "Stop Conditions",
+      "type": "array"
+    },
+    "risk_controls": {
+      "items": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Risk Controls",
+      "type": "array"
+    },
+    "evidence_refs": {
+      "items": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Evidence Refs",
+      "type": "array"
+    },
+    "assumptions": {
+      "items": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    },
+    "uncertainty": {
+      "items": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Uncertainty",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "critic_verdict": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Critic Verdict",
+      "type": "string"
+    }
+  },
+  "required": [
+    "strategy_id",
+    "proposal_version",
+    "strategy_name",
+    "hypothesis",
+    "instrument_scope",
+    "timeframe",
+    "entry_conditions",
+    "exit_conditions",
+    "parameters",
+    "position_sizing_assumptions",
+    "stop_conditions",
+    "risk_controls",
+    "evidence_refs",
+    "assumptions",
+    "uncertainty",
+    "warnings",
+    "critic_verdict"
+  ],
+  "title": "StrategyProposal",
+  "type": "object"
+}
