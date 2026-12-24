@@ -122,6 +122,8 @@ def _filter[T: Observation](
             # Only inspect category timestamps after the availability gate.
             if isinstance(record, Mapping):
                 _check_precision(record.get(_EVENT_TIME[category]))
+                if category == Category.MARKET:
+                    _check_precision(record.get("bar_open_at"))
                 mode = record.get("data_mode")
             else:
                 mode = getattr(record, "data_mode", None)

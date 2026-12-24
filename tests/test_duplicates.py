@@ -20,6 +20,14 @@ CASES = (
 
 
 class DuplicateTests(unittest.TestCase):
+    def test_submicrosecond_open_does_not_collapse_into_duplicate(self):
+        imprecise = BAR | dict(bar_open_at="2025-03-01T09:00:00.0000001Z")
+        result = dup.resolve_market_bars([imprecise, BAR], WINDOW)
+        counts = result.report.counts
+        self.assertEqual((counts.accepted, counts.invalid, counts.duplicates), (1, 1, 0))
+        self.assertEqual(result.exclusions, ())
+        self.assertEqual(result.records, dup.resolve_market_bars([BAR], WINDOW).records)
+
     def test_equivalent_copies_and_earliest_ingestion(self):
         for resolve, _, row, _ in CASES:
             with self.subTest(resolve=resolve):

@@ -32,7 +32,10 @@ def normalize_market_bar(record: MarketBar | RawRecord) -> MarketBar:
 
 
 def normalize_news_event(record: NewsEvent | RawRecord) -> NewsEvent:
-    return NewsEvent.model_validate(_fields(record, NewsEvent))
+    values = _fields(record, NewsEvent)
+    if "instruments" in values and not isinstance(values["instruments"], (list, tuple)):
+        raise TypeError("Expected an ordered list or tuple of instruments")
+    return NewsEvent.model_validate(values)
 
 
 def normalize_macro_observation(record: MacroObservation | RawRecord) -> MacroObservation:

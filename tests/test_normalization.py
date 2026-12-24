@@ -28,6 +28,18 @@ CASES = (
 
 
 class NormalizationTests(unittest.TestCase):
+    def test_news_preserves_order_and_repeated_instruments(self):
+        expected = ("B", "A", "B")
+        for instruments in (list(expected), expected):
+            event = normalize_news_event(NEWS | dict(instruments=instruments))
+            self.assertEqual(event.instruments, expected)
+            self.assertEqual(normalize_news_event(event), event)
+
+    def test_news_rejects_unordered_instruments(self):
+        for instruments in ({"A", "B"}, frozenset({"A", "B"})):
+            with self.subTest(instruments=instruments), self.assertRaises(TypeError):
+                normalize_news_event(NEWS | dict(instruments=instruments))
+
     def test_mapping_and_model_round_trip(self):
         for normalize, model, fixture in CASES:
             with self.subTest(model=model):
